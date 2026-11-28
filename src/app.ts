@@ -15,10 +15,15 @@ const app: Application = express();
 // Swagger Documentation UI
 setupSwagger(app);
 
+console.log(
+  "cors>>",
+  ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
+);
+
 // Middlewares
 app.use(
   cors({
-    origin: [ENV.CORS_ORIGIN, "http://localhost:3000"],
+    origin: ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
     credentials: true,
   }),
 );
@@ -36,7 +41,6 @@ if (!ENV.IS_PROD) {
     }),
   );
 }
-
 
 // Health check
 app.get("/health", (req: Request, res: Response) => {

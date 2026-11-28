@@ -24,6 +24,7 @@ const CertificateSchema = new Schema<ICertificateDocument>(
     },
     issuingOrganization: { type: String, required: true, default: 'Adele Empowerment Foundation' },
     qrCodeUrl: { type: String },
+    pdfUrl: { type: String },
     status: {
       type: String,
       enum: ['Issued', 'Revoked', 'Suspended'],

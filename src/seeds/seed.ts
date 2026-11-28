@@ -1436,6 +1436,32 @@ export async function seedDatabase() {
   enrAlumni.certificateId = certAlumni._id as any;
   await enrAlumni.save();
 
+  // Certificate for Trainee 1 — John Eze (trainee@adelefoundation.org)
+  const certTrainee1 = await Certificate.create({
+    certificateNumber: "AEF-2026-SOL-00413",
+    verificationCode: "aef-verify-3d8f20ac1764b2e",
+    beneficiaryId: bioProfile1._id,
+    enrollmentId: enr1._id,
+    programId: progTVET._id,
+    cohortId: cohortPHSolar._id,
+    skillAreaId: skillSolar._id,
+    centreId: centre1._id,
+    issueDate: new Date("2026-11-20"),
+    overallAttendanceRate: 94.5,
+    overallAssessmentScore: 88,
+    grade: "Merit",
+    authorizedSignatory: {
+      name: "Hon. Adele Executive Director",
+      title: "Executive Director, AEF",
+    },
+    issuingOrganization: "Adele Empowerment Foundation",
+    status: "Issued",
+  });
+
+  enr1.certificateId = certTrainee1._id as any;
+  enr1.certificateIssued = true;
+  await enr1.save();
+
   // 21. Announcements
   await Announcement.create([
     {

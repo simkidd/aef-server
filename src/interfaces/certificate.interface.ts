@@ -19,6 +19,7 @@ export interface ICertificate {
   };
   issuingOrganization: string;
   qrCodeUrl?: string;
+  pdfUrl?: string;
   status: 'Issued' | 'Revoked' | 'Suspended';
   revocationReason?: string;
   createdAt: Date;

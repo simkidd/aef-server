@@ -6,11 +6,24 @@ import { PERMISSIONS } from '../constants/permissions.js';
 
 const router = Router();
 
-// Public verification (No authentication required)
+// ─── Public ──────────────────────────────────────────────────────────────────
+// Verify a certificate by its public hash — no login required
 router.get('/verify/:code', CertificateController.verifyPublicCertificate);
 
-// Protected Certificate Management
+// ─── Protected ───────────────────────────────────────────────────────────────
+// List certificates (beneficiaries auto-scoped to their own)
 router.get('/', authenticate, CertificateController.getCertificates);
-router.post('/issue', authenticate, requirePermission(PERMISSIONS.CERTIFICATES_ISSUE), CertificateController.issueCertificate);
+
+// Issue a new certificate (admin only)
+router.post(
+  '/issue',
+  authenticate,
+  requirePermission(PERMISSIONS.CERTIFICATES_ISSUE),
+  CertificateController.issueCertificate,
+);
+
+// Generate / retrieve PDF for a specific certificate
+// Accessible by: the certificate's own beneficiary OR staff
+router.get('/:id/pdf', authenticate, CertificateController.getCertificatePdf);
 
 export const certificateRoutes = router;
