@@ -136,6 +136,7 @@ export class CertificateService {
       overallAttendanceRate: cert.overallAttendanceRate,
       overallAssessmentScore: cert.overallAssessmentScore,
       grade:                 cert.grade           || 'Pass',
+      completedUnits:        cert.completedUnits,
       signatoryName:         cert.authorizedSignatory?.name  || 'Executive Director',
       signatoryTitle:        cert.authorizedSignatory?.title || 'Adele Empowerment Foundation',
       issuingOrganization:   cert.issuingOrganization        || 'Adele Empowerment Foundation',

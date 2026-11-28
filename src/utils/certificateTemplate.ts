@@ -7,6 +7,13 @@ import path from "path";
  * Rendered by Puppeteer to produce a pixel-perfect PDF.
  */
 
+export interface CompletedUnit {
+  code?: string;
+  title: string;
+  hours?: number;
+  status?: string;
+}
+
 export interface CertificateTemplateData {
   certificateNumber: string;
   verificationCode: string;
@@ -21,6 +28,8 @@ export interface CertificateTemplateData {
   overallAttendanceRate?: number;
   overallAssessmentScore?: number;
   grade?: string;
+  completedUnits?: CompletedUnit[];
+  completedUnitsCount?: number;
   signatoryName: string;
   signatoryTitle: string;
   issuingOrganization: string;
@@ -60,13 +69,18 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
   const {
     certificateNumber,
     recipientName,
+    beneficiaryCode,
     skillAreaName,
     programTitle,
     cohortName,
     centreName,
     centreState,
     issueDate,
-    signatoryName,
+    overallAttendanceRate,
+    overallAssessmentScore,
+    grade,
+    completedUnits = [],
+    completedUnitsCount,
     signatoryTitle,
     issuingOrganization,
     qrCodeDataUrl,
@@ -75,6 +89,56 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
 
   const nbteLogoDataUrl = getAssetBase64("nbte-logo.png");
   const tvetLogoDataUrl = getAssetBase64("tvet-logo.png");
+  const unitsCompleted = completedUnitsCount ?? completedUnits.length;
+  const totalHours = completedUnits.reduce((sum, u) => sum + (u.hours ?? 0), 0);
+
+  const pageDecorHtml = `
+    <!-- Watermark -->
+    <div class="watermark">
+      <span class="watermark-text">AEF</span>
+    </div>
+
+    <!-- Border frames -->
+    <div class="frame-outer"></div>
+    <div class="frame-inner"></div>
+
+    <!-- Corner ornaments -->
+    <div class="corner corner-tl">
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
+        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
+        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
+        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
+      </svg>
+    </div>
+    <div class="corner corner-tr">
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
+        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
+        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
+        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
+      </svg>
+    </div>
+    <div class="corner corner-bl">
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
+        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
+        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
+        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
+      </svg>
+    </div>
+    <div class="corner corner-br">
+      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
+        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
+        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
+        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
+      </svg>
+    </div>
+
+    <!-- Left accent strip -->
+    <div class="left-strip"></div>
+  `;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -93,9 +157,13 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       print-color-adjust: exact;
     }
 
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
     html, body {
       width: 297mm;
-      height: 210mm;
       background: #ffffff;
       font-family: 'Inter', sans-serif;
     }
@@ -108,6 +176,12 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       background: #ffffff;
       display: flex;
       flex-direction: column;
+      page-break-after: always;
+      break-after: page;
+    }
+    .page:last-child {
+      page-break-after: auto;
+      break-after: auto;
     }
 
     /* ─── Decorative outer and inner border frame ─── */
@@ -461,56 +535,179 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       margin-top: 1px;
       font-weight: 500;
     }
+
+    /* ─── Page 2: Completed Units Transcript ─── */
+    .transcript-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1.5px solid #064e3b;
+      padding-bottom: 3mm;
+      margin-bottom: 4mm;
+    }
+    .transcript-kicker {
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #10b981;
+      margin-bottom: 1mm;
+    }
+    .transcript-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #064e3b;
+      line-height: 1.15;
+    }
+    .transcript-org {
+      font-size: 8.5px;
+      color: #4b5563;
+      margin-top: 1px;
+    }
+    .transcript-cert-ref {
+      text-align: right;
+    }
+    .transcript-cert-label {
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #6b7280;
+    }
+    .transcript-cert-num {
+      font-family: 'Inter', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: #064e3b;
+      margin-top: 1px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1.4fr 0.8fr 1fr;
+      gap: 3.5mm;
+      margin-bottom: 4.5mm;
+    }
+    .summary-card {
+      background: #f8fafc;
+      border: 1px solid #d1fae5;
+      border-radius: 4px;
+      padding: 2.5mm 3.5mm;
+    }
+    .summary-card.highlight {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+    }
+    .summary-label {
+      font-size: 6.8px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #6b7280;
+      margin-bottom: 1mm;
+    }
+    .summary-value {
+      font-size: 10px;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1.25;
+    }
+    .summary-card.highlight .summary-value {
+      font-size: 13px;
+      color: #064e3b;
+    }
+    .summary-sub {
+      font-size: 7.5px;
+      color: #4b5563;
+      margin-top: 1px;
+    }
+
+    .units-table-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .units-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9px;
+    }
+    .units-table th {
+      background: #064e3b;
+      color: #ffffff;
+      text-align: left;
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2.4mm 3mm;
+    }
+    .units-table th.center,
+    .units-table td.center {
+      text-align: center;
+    }
+    .units-table td {
+      padding: 2.3mm 3mm;
+      border-bottom: 1px solid #e5e7eb;
+      color: #1f2937;
+      vertical-align: middle;
+    }
+    .units-table tr:nth-child(even) td {
+      background: #f9fafb;
+    }
+    .unit-code {
+      font-family: 'Inter', monospace;
+      font-weight: 700;
+      color: #064e3b;
+      font-size: 8.5px;
+    }
+    .unit-status {
+      display: inline-block;
+      padding: 1.5px 7px;
+      border-radius: 9999px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 7.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .units-empty {
+      border: 1px dashed #a7f3d0;
+      background: #f0fdf9;
+      border-radius: 4px;
+      padding: 8mm;
+      text-align: center;
+      color: #064e3b;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .transcript-footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: end;
+      padding-top: 3mm;
+      border-top: 1px solid #d1fae5;
+      font-size: 7.5px;
+      color: #6b7280;
+    }
+    .transcript-footer-center {
+      text-align: center;
+      font-weight: 600;
+      color: #064e3b;
+    }
+    .transcript-footer-right {
+      text-align: right;
+    }
   </style>
 </head>
 <body>
+  <!-- ════════════════════ PAGE 1: CERTIFICATE ════════════════════ -->
   <div class="page">
-
-    <!-- Watermark -->
-    <div class="watermark">
-      <span class="watermark-text">AEF</span>
-    </div>
-
-    <!-- Border frames -->
-    <div class="frame-outer"></div>
-    <div class="frame-inner"></div>
-
-    <!-- Corner ornaments -->
-    <div class="corner corner-tl">
-      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
-        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
-        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
-        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
-      </svg>
-    </div>
-    <div class="corner corner-tr">
-      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
-        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
-        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
-        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
-      </svg>
-    </div>
-    <div class="corner corner-bl">
-      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
-        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
-        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
-        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
-      </svg>
-    </div>
-    <div class="corner corner-br">
-      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
-        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
-        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
-        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
-      </svg>
-    </div>
-
-    <!-- Left accent strip -->
-    <div class="left-strip"></div>
+    ${pageDecorHtml}
 
     <!-- Main content -->
     <div class="content">
@@ -599,6 +796,88 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       </div>
     </div>
 
+  </div>
+
+  <!-- ════════════════════ PAGE 2: COMPLETED UNITS ════════════════════ -->
+  <div class="page">
+    ${pageDecorHtml}
+
+    <div class="content">
+      <div class="transcript-header">
+        <div>
+          <div class="transcript-kicker">Official Training Record</div>
+          <div class="transcript-title">Completed Units &amp; Competency Summary</div>
+          <div class="transcript-org">${issuingOrganization} &nbsp;·&nbsp; ${centreName}${centreState ? `, ${centreState}` : ""}</div>
+        </div>
+        <div class="transcript-cert-ref">
+          <div class="transcript-cert-label">Certificate Number</div>
+          <div class="transcript-cert-num">${certificateNumber}</div>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="summary-label">Trainee</div>
+          <div class="summary-value">${recipientName}</div>
+          <div class="summary-sub">${beneficiaryCode}</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Program &amp; Skill Area</div>
+          <div class="summary-value">${skillAreaName}</div>
+          <div class="summary-sub">${programTitle}</div>
+        </div>
+        <div class="summary-card highlight">
+          <div class="summary-label">Completed Units</div>
+          <div class="summary-value">${unitsCompleted} ${unitsCompleted === 1 ? "Unit" : "Units"}</div>
+          <div class="summary-sub">${totalHours > 0 ? `${totalHours} Total Hours` : cohortName}</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Assessment &amp; Attendance</div>
+          <div class="summary-value">${grade || "Pass"}${overallAssessmentScore != null ? ` (${overallAssessmentScore}%)` : ""}</div>
+          <div class="summary-sub">Attendance: ${overallAttendanceRate != null ? `${overallAttendanceRate}%` : "—"}</div>
+        </div>
+      </div>
+
+      <div class="units-table-wrap">
+        ${
+          completedUnits.length > 0
+            ? `<table class="units-table">
+                <thead>
+                  <tr>
+                    <th class="center" style="width: 12mm;">#</th>
+                    <th style="width: 34mm;">Unit Code</th>
+                    <th>Unit / Module Title</th>
+                    <th class="center" style="width: 24mm;">Hours</th>
+                    <th class="center" style="width: 32mm;">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${completedUnits
+                    .map(
+                      (unit, idx) => `
+                  <tr>
+                    <td class="center">${idx + 1}</td>
+                    <td class="unit-code">${unit.code || `UNIT-${String(idx + 1).padStart(2, "0")}`}</td>
+                    <td>${unit.title}</td>
+                    <td class="center">${unit.hours != null ? `${unit.hours} hrs` : "—"}</td>
+                    <td class="center"><span class="unit-status">${unit.status || "Completed"}</span></td>
+                  </tr>`
+                    )
+                    .join("")}
+                </tbody>
+              </table>`
+            : `<div class="units-empty">
+                Total Completed Units Recorded: ${unitsCompleted} &nbsp;·&nbsp; ${skillAreaName} (${cohortName})
+              </div>`
+        }
+      </div>
+
+      <div class="transcript-footer">
+        <div>Issued: ${issueDate}</div>
+        <div class="transcript-footer-center">Total Completed Units: ${unitsCompleted}</div>
+        <div class="transcript-footer-right">${signatoryTitle || "Director"} &nbsp;·&nbsp; ${issuingOrganization}</div>
+      </div>
+    </div>
   </div>
 </body>
 </html>`;

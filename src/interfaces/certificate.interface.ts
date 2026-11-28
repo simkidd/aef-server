@@ -1,3 +1,10 @@
+export interface ICompletedUnit {
+  code?: string;
+  title: string;
+  hours?: number;
+  status?: string;
+}
+
 export interface ICertificate {
   _id: any;
   certificateNumber: string; // e.g. AEF-2026-SOL-00412
@@ -12,6 +19,7 @@ export interface ICertificate {
   overallAttendanceRate: number;
   overallAssessmentScore?: number;
   grade?: string;
+  completedUnits?: ICompletedUnit[];
   authorizedSignatory: {
     name: string;
     title: string;

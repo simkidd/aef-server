@@ -77,6 +77,14 @@ async function run() {
     overallAttendanceRate:  enrollment.overallAttendanceRate ?? 94.5,
     overallAssessmentScore: 88,
     grade:                  "Merit",
+    completedUnits: [
+      { code: "SOL-101", title: "Workplace Health, Safety & Working at Heights", hours: 16, status: "Completed" },
+      { code: "SOL-102", title: "DC/AC Electrical Fundamentals & Circuit Testing", hours: 24, status: "Completed" },
+      { code: "SOL-103", title: "Solar PV Array Sizing, Mounting & Roof Integration", hours: 32, status: "Completed" },
+      { code: "SOL-104", title: "Hybrid Inverter Configuration & Battery Storage Systems", hours: 28, status: "Completed" },
+      { code: "SOL-105", title: "System Commissioning, Fault Diagnostics & Maintenance", hours: 24, status: "Completed" },
+      { code: "SOL-106", title: "Capstone Field Installation Practical Assessment", hours: 20, status: "Completed" },
+    ],
     authorizedSignatory: {
       name:  "Hon. Adele Executive Director",
       title: "Executive Director, AEF",
