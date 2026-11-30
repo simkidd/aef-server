@@ -6,7 +6,8 @@ const certificate_service_js_1 = require("../services/certificate/certificate.se
 const audit_service_js_1 = require("../services/audit/audit.service.js");
 const index_js_1 = require("../utils/index.js");
 class CertificateController {
-    // Get all issued certificates (Admin & Portal)
+    // ─── GET /certificates ───────────────────────────────────────────────────────
+    // List certificates. Beneficiaries are auto-scoped to their own.
     static getCertificates = (0, index_js_1.asyncHandler)(async (req, res) => {
         const { programId, centreId, cohortId, beneficiaryId, status, page, limit } = req.query;
         const filter = {};
@@ -20,7 +21,7 @@ class CertificateController {
             filter.beneficiaryId = beneficiaryId;
         if (status)
             filter.status = status;
-        // If called by beneficiary, restrict to own certificates
+        // If called by a beneficiary, restrict to their own certificates
         if (req.user?.isBeneficiary && !req.user.isStaff && !req.user.roles.includes('SUPER_ADMIN')) {
             filter.beneficiaryId = req.user.beneficiaryProfileId;
         }
@@ -43,7 +44,7 @@ class CertificateController {
             totalPages: result.pages,
         });
     });
-    // Issue Certificate
+    // ─── POST /certificates/issue ─────────────────────────────────────────────
     static issueCertificate = (0, index_js_1.asyncHandler)(async (req, res) => {
         const { enrollmentId, signatoryName, signatoryTitle, grade, score } = req.body;
         const cert = await certificate_service_js_1.CertificateService.issueCertificate({
@@ -65,12 +66,36 @@ class CertificateController {
         });
         (0, index_js_1.sendSuccess)(res, cert, 'Certificate generated successfully', 201);
     });
-    // Public Certificate Verification endpoint (accessible without login)
+    // ─── GET /certificates/:id/pdf ────────────────────────────────────────────
+    // Generate (or return cached) PDF for a certificate.
+    // Beneficiaries can only access their own certificate PDFs.
+    static getCertificatePdf = (0, index_js_1.asyncHandler)(async (req, res) => {
+        const { id } = req.params;
+        // Load certificate to do an ownership check
+        const cert = await certificate_model_js_1.Certificate.findById(id).lean();
+        if (!cert)
+            throw new index_js_1.AppError('Certificate not found.', 404);
+        // Beneficiary ownership guard
+        if (req.user?.isBeneficiary && !req.user.isStaff && !req.user.roles.includes('SUPER_ADMIN')) {
+            if (cert.beneficiaryId?.toString() !== req.user.beneficiaryProfileId?.toString()) {
+                throw new index_js_1.AppError('Access denied. This certificate does not belong to you.', 403);
+            }
+        }
+        // Return cached PDF URL if it already exists
+        if (cert.pdfUrl) {
+            return (0, index_js_1.sendSuccess)(res, { pdfUrl: cert.pdfUrl, cached: true }, 'Certificate PDF URL retrieved');
+        }
+        // Otherwise generate it now
+        const pdfUrl = await certificate_service_js_1.CertificateService.generateCertificatePdf(id);
+        (0, index_js_1.sendSuccess)(res, { pdfUrl, cached: false }, 'Certificate PDF generated successfully');
+    });
+    // ─── GET /certificates/verify/:code ──────────────────────────────────────
+    // Public — no authentication required
     static verifyPublicCertificate = (0, index_js_1.asyncHandler)(async (req, res) => {
         const { code } = req.params;
         const cert = await certificate_service_js_1.CertificateService.verifyPublicCertificate(code);
         if (!cert) {
-            throw new index_js_1.AppError('Certificate not found. The certificate number or verification hash is invalid.', 404);
+            throw new index_js_1.AppError('Certificate not found. The verification code is invalid.', 404);
         }
         (0, index_js_1.sendSuccess)(res, cert, 'Authentic Adele Empowerment Foundation Certificate verified.');
     });

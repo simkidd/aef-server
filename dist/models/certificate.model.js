@@ -48,6 +48,14 @@ const CertificateSchema = new mongoose_1.Schema({
     overallAttendanceRate: { type: Number, required: true },
     overallAssessmentScore: { type: Number },
     grade: { type: String, default: 'Pass' },
+    completedUnits: [
+        {
+            code: { type: String },
+            title: { type: String, required: true },
+            hours: { type: Number },
+            status: { type: String, default: 'Completed' },
+        },
+    ],
     authorizedSignatory: {
         name: { type: String, required: true, default: 'Hon. Adele Executive Director' },
         title: { type: String, required: true, default: 'Executive Director, AEF' },
@@ -55,6 +63,7 @@ const CertificateSchema = new mongoose_1.Schema({
     },
     issuingOrganization: { type: String, required: true, default: 'Adele Empowerment Foundation' },
     qrCodeUrl: { type: String },
+    pdfUrl: { type: String },
     status: {
         type: String,
         enum: ['Issued', 'Revoked', 'Suspended'],

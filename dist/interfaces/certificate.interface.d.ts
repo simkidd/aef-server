@@ -1,3 +1,9 @@
+export interface ICompletedUnit {
+    code?: string;
+    title: string;
+    hours?: number;
+    status?: string;
+}
 export interface ICertificate {
     _id: any;
     certificateNumber: string;
@@ -12,6 +18,7 @@ export interface ICertificate {
     overallAttendanceRate: number;
     overallAssessmentScore?: number;
     grade?: string;
+    completedUnits?: ICompletedUnit[];
     authorizedSignatory: {
         name: string;
         title: string;
@@ -19,6 +26,7 @@ export interface ICertificate {
     };
     issuingOrganization: string;
     qrCodeUrl?: string;
+    pdfUrl?: string;
     status: 'Issued' | 'Revoked' | 'Suspended';
     revocationReason?: string;
     createdAt: Date;

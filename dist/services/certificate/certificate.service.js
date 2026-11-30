@@ -5,12 +5,22 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CertificateService = void 0;
 const crypto_1 = __importDefault(require("crypto"));
+const puppeteer_1 = __importDefault(require("puppeteer"));
+const qrcode_1 = __importDefault(require("qrcode"));
 const certificate_model_js_1 = require("../../models/certificate.model.js");
 const enrollment_model_js_1 = require("../../models/enrollment.model.js");
 const enums_js_1 = require("../../constants/enums.js");
+const cloudinary_js_1 = require("../../config/cloudinary.js");
+const certificateTemplate_js_1 = require("../../utils/certificateTemplate.js");
+const logger_js_1 = require("../../utils/logger.js");
+function formatDate(date) {
+    const d = new Date(date);
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
 class CertificateService {
     /**
-     * Generate verifiable Certificate for an eligible completed trainee
+     * Generate a verifiable Certificate for an eligible completed trainee.
+     * Idempotent — returns existing cert if one already exists for the enrollment.
      */
     static async issueCertificate(params) {
         const enrollment = await enrollment_model_js_1.Enrollment.findById(params.enrollmentId)
@@ -22,7 +32,7 @@ class CertificateService {
         if (!enrollment) {
             throw new Error('Enrollment record not found.');
         }
-        // Check if certificate already exists
+        // Idempotency guard
         const existing = await certificate_model_js_1.Certificate.findOne({ enrollmentId: params.enrollmentId });
         if (existing) {
             return existing;
@@ -63,7 +73,111 @@ class CertificateService {
         return cert;
     }
     /**
-     * Verify a certificate by its public verification hash
+     * Generate (or re-generate) the PDF for a certificate.
+     * Uses Puppeteer → uploads to Cloudinary → stores URL on the document.
+     * Returns the Cloudinary secure URL of the PDF.
+     */
+    static async generateCertificatePdf(certificateId) {
+        const cert = await certificate_model_js_1.Certificate.findById(certificateId)
+            .populate('beneficiaryId', 'firstName lastName beneficiaryCode')
+            .populate('programId', 'title code organizerName')
+            .populate('cohortId', 'name cohortCode')
+            .populate('skillAreaId', 'name code category')
+            .populate('centreId', 'name centreCode state')
+            .lean();
+        if (!cert) {
+            throw new Error('Certificate not found.');
+        }
+        if (cert.status === 'Revoked' || cert.status === 'Suspended') {
+            throw new Error(`Cannot generate PDF for a ${cert.status} certificate.`);
+        }
+        const ben = cert.beneficiaryId;
+        const prog = cert.programId;
+        const cohort = cert.cohortId;
+        const skill = cert.skillAreaId;
+        const centre = cert.centreId;
+        // 1. Build the public verification URL
+        const verificationUrl = `${process.env.CLIENT_URL || 'http://localhost:3000'}/verify/${cert.verificationCode}`;
+        // 2. Generate QR code as a base64 data URL (embeds into the HTML)
+        const qrCodeDataUrl = await qrcode_1.default.toDataURL(verificationUrl, {
+            width: 220,
+            margin: 1,
+            color: { dark: '#064e3b', light: '#ffffff' },
+            errorCorrectionLevel: 'H',
+        });
+        // 3. Build HTML
+        const html = (0, certificateTemplate_js_1.buildCertificateHtml)({
+            certificateNumber: cert.certificateNumber,
+            verificationCode: cert.verificationCode,
+            recipientName: ben ? `${ben.firstName} ${ben.lastName}` : 'Graduate',
+            beneficiaryCode: ben?.beneficiaryCode || '—',
+            skillAreaName: skill?.name || 'Vocational Skills',
+            programTitle: prog?.title || 'Adele Empowerment Programme',
+            cohortName: cohort?.name || 'Cohort',
+            centreName: centre?.name || 'Training Centre',
+            centreState: centre?.state || '',
+            issueDate: formatDate(cert.issueDate),
+            overallAttendanceRate: cert.overallAttendanceRate,
+            overallAssessmentScore: cert.overallAssessmentScore,
+            grade: cert.grade || 'Pass',
+            completedUnits: cert.completedUnits,
+            signatoryName: cert.authorizedSignatory?.name || 'Executive Director',
+            signatoryTitle: cert.authorizedSignatory?.title || 'Adele Empowerment Foundation',
+            issuingOrganization: cert.issuingOrganization || 'Adele Empowerment Foundation',
+            qrCodeDataUrl,
+            verificationUrl,
+        });
+        // 4. Render HTML → PDF via Puppeteer
+        logger_js_1.logger.info(`[CertificatePDF] Launching Puppeteer for cert ${cert.certificateNumber}`);
+        const systemChrome = [
+            process.env.PUPPETEER_EXECUTABLE_PATH,
+            'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+            'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+            '/usr/bin/google-chrome',
+            '/usr/bin/chromium-browser',
+        ].find((p) => p && require('fs').existsSync(p));
+        const browser = await puppeteer_1.default.launch({
+            headless: true,
+            executablePath: systemChrome,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+        });
+        let pdfBuffer;
+        try {
+            const page = await browser.newPage();
+            await page.setContent(html, { waitUntil: 'load' });
+            pdfBuffer = Buffer.from(await page.pdf({
+                format: 'A4',
+                landscape: true,
+                printBackground: true,
+                margin: { top: '0', right: '0', bottom: '0', left: '0' },
+            }));
+        }
+        finally {
+            await browser.close();
+        }
+        logger_js_1.logger.info(`[CertificatePDF] PDF generated (${Math.round(pdfBuffer.length / 1024)} KB). Uploading to Cloudinary…`);
+        // 5. Upload PDF buffer to Cloudinary (raw resource type)
+        const uploadResult = await new Promise((resolve, reject) => {
+            cloudinary_js_1.cloudinary.uploader.upload_stream({
+                folder: 'adele-foundation/certificates',
+                public_id: `cert_${cert.certificateNumber.replace(/[^a-zA-Z0-9]/g, '_')}`,
+                resource_type: 'raw',
+                format: 'pdf',
+                overwrite: true,
+            }, (error, result) => {
+                if (error || !result)
+                    return reject(error || new Error('Cloudinary upload failed'));
+                resolve(result);
+            }).end(pdfBuffer);
+        });
+        const pdfUrl = uploadResult.secure_url;
+        // 6. Persist the URL on the certificate document
+        await certificate_model_js_1.Certificate.findByIdAndUpdate(certificateId, { pdfUrl });
+        logger_js_1.logger.info(`[CertificatePDF] Stored PDF URL for ${cert.certificateNumber}: ${pdfUrl}`);
+        return pdfUrl;
+    }
+    /**
+     * Verify a certificate by its public verification hash (no auth required).
      */
     static async verifyPublicCertificate(verificationCode) {
         const cert = await certificate_model_js_1.Certificate.findOne({ verificationCode })
@@ -72,9 +186,8 @@ class CertificateService {
             .populate('skillAreaId', 'name code category certificationType')
             .populate('centreId', 'name centreCode state lga')
             .lean();
-        if (!cert) {
+        if (!cert)
             return null;
-        }
         return cert;
     }
 }
