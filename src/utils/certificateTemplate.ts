@@ -1,5 +1,9 @@
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 /**
  * Certificate HTML Template
@@ -44,10 +48,9 @@ export interface CertificateTemplateData {
 function getAssetBase64(filename: string): string {
   const possiblePaths = [
     path.resolve(process.cwd(), "assets", filename),
+    path.resolve(__dirname, "../../assets", filename),
     path.resolve(process.cwd(), "../client/public/logos", filename),
     path.resolve(process.cwd(), "public/logos", filename),
-    `C:\\Users\\John\\Desktop\\2026\\adele-v2\\server\\assets\\${filename}`,
-    `C:\\Users\\John\\Desktop\\2026\\adele-v2\\client\\public\\logos\\${filename}`,
   ];
   for (const p of possiblePaths) {
     if (fs.existsSync(p)) {
