@@ -6,6 +6,7 @@ import { Enrollment } from '../../models/enrollment.model.js';
 import { EnrollmentStatus } from '../../constants/enums.js';
 import { cloudinary } from '../../config/cloudinary.js';
 import { buildCertificateHtml } from '../../utils/certificateTemplate.js';
+import type { CertificateTemplateKey } from '../../interfaces/certificate.interface.js';
 import { logger } from '../../utils/logger.js';
 
 function formatDate(date: Date | string): string {
@@ -24,6 +25,8 @@ export class CertificateService {
     signatoryTitle?: string;
     grade?: string;
     score?: number;
+    templateKey?: CertificateTemplateKey;
+    certificateTitle?: string;
   }) {
     const enrollment = await Enrollment.findById(params.enrollmentId)
       .populate('beneficiaryId')
@@ -48,10 +51,17 @@ export class CertificateService {
 
     const certCode       = `AEF-${new Date().getFullYear()}-${skill?.code || 'GEN'}-${Math.floor(10000 + Math.random() * 90000)}`;
     const verificationCode = crypto.randomBytes(16).toString('hex');
+    const resolvedTemplateKey: CertificateTemplateKey =
+      params.templateKey ||
+      skill?.certificateTemplateKey ||
+      program?.certificateTemplateKey ||
+      'aef-nbte-tvet';
 
     const cert = await Certificate.create({
       certificateNumber:     certCode,
       verificationCode,
+      templateKey:           resolvedTemplateKey,
+      certificateTitle:      params.certificateTitle,
       beneficiaryId:         enrollment.beneficiaryId,
       enrollmentId:          enrollment._id,
       programId:             enrollment.programId,
@@ -90,9 +100,9 @@ export class CertificateService {
   public static async generateCertificatePdf(certificateId: string): Promise<string> {
     const cert = await Certificate.findById(certificateId)
       .populate('beneficiaryId', 'firstName lastName beneficiaryCode')
-      .populate('programId',     'title code organizerName')
+      .populate('programId',     'title code organizerName certificateTemplateKey')
       .populate('cohortId',      'name cohortCode')
-      .populate('skillAreaId',   'name code category')
+      .populate('skillAreaId',   'name code category certificateTemplateKey certificationType')
       .populate('centreId',      'name centreCode state')
       .lean();
 
@@ -121,8 +131,16 @@ export class CertificateService {
       errorCorrectionLevel: 'H',
     });
 
+    const resolvedTemplateKey: CertificateTemplateKey =
+      (cert.templateKey as CertificateTemplateKey) ||
+      skill?.certificateTemplateKey ||
+      prog?.certificateTemplateKey ||
+      'aef-nbte-tvet';
+
     // 3. Build HTML
     const html = buildCertificateHtml({
+      templateKey:           resolvedTemplateKey,
+      certificateTitle:      cert.certificateTitle,
       certificateNumber:     cert.certificateNumber,
       verificationCode:      cert.verificationCode,
       recipientName:         ben ? `${ben.firstName} ${ben.lastName}` : 'Graduate',

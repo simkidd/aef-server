@@ -1,3 +1,5 @@
+export declare const CERTIFICATE_TEMPLATE_KEYS: readonly ["aef-nbte-tvet", "aef-standard", "aef-participation"];
+export type CertificateTemplateKey = (typeof CERTIFICATE_TEMPLATE_KEYS)[number];
 export interface ICompletedUnit {
     code?: string;
     title: string;
@@ -8,6 +10,8 @@ export interface ICertificate {
     _id: any;
     certificateNumber: string;
     verificationCode: string;
+    templateKey?: CertificateTemplateKey;
+    certificateTitle?: string;
     beneficiaryId: any;
     enrollmentId: any;
     programId: any;

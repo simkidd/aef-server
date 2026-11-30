@@ -1,4 +1,5 @@
 import { CalendarEventType } from "../constants/enums.js";
+import { CertificateTemplateKey } from "./certificate.interface.js";
 export interface ISkillArea {
     _id: any;
     name: string;
@@ -7,6 +8,7 @@ export interface ISkillArea {
     description: string;
     defaultDurationWeeks: number;
     certificationType: "National Certification" | "AEF Certificate of Competency" | "Partner Joint Certificate" | "Certificate of Participation";
+    certificateTemplateKey?: CertificateTemplateKey;
     requiredFacilities?: string[];
     requiredEquipment?: string[];
     prerequisites?: string[];
@@ -35,6 +37,7 @@ export interface IProgram {
     bannerUrl?: string;
     isFeatured: boolean;
     published: boolean;
+    certificateTemplateKey?: CertificateTemplateKey;
     notes?: string;
 }
 export interface ITimetableSlot {

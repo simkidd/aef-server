@@ -11,6 +11,9 @@ const router = Router();
 router.get('/verify/:code', CertificateController.verifyPublicCertificate);
 
 // ─── Protected ───────────────────────────────────────────────────────────────
+// Preview certificate HTML template with sample data
+router.get('/templates/preview', authenticate, CertificateController.previewTemplate);
+
 // List certificates (beneficiaries auto-scoped to their own)
 router.get('/', authenticate, CertificateController.getCertificates);
 

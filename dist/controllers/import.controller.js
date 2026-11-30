@@ -46,6 +46,7 @@ const beneficiaryProfile_model_js_1 = require("../models/beneficiaryProfile.mode
 const application_model_js_1 = require("../models/application.model.js");
 const enrollment_model_js_1 = require("../models/enrollment.model.js");
 const certificate_model_js_1 = require("../models/certificate.model.js");
+const certificate_interface_js_1 = require("../interfaces/certificate.interface.js");
 const program_model_js_1 = require("../models/program.model.js");
 const program_model_js_2 = require("../models/program.model.js");
 const cohort_model_js_1 = require("../models/cohort.model.js");
@@ -149,6 +150,13 @@ function normaliseRow(raw, rowIndex) {
         grade: str(raw.grade ?? raw.Grade ?? raw.GRADE) || undefined,
         certNumber: str(raw.certNumber ?? raw.CertNumber ?? raw['Cert Number'] ?? raw.certificateNumber) || undefined,
         certIssueDate: str(raw.certIssueDate ?? raw.CertIssueDate ?? raw['Cert Issue Date']) || undefined,
+        templateKey: (() => {
+            const val = str(raw.templateKey ?? raw.TemplateKey ?? raw['Template Key']);
+            return certificate_interface_js_1.CERTIFICATE_TEMPLATE_KEYS.includes(val)
+                ? val
+                : undefined;
+        })(),
+        certificateTitle: str(raw.certificateTitle ?? raw.CertificateTitle ?? raw['Certificate Title']) || undefined,
         units: parseUnits(raw),
     };
 }
@@ -384,6 +392,8 @@ async function importRow(row, systemUserId, dryRun) {
                     skillAreaId: skillArea._id,
                     centreId: centre._id,
                     issueDate: parseExcelDate(row.certIssueDate) ?? parseExcelDate(row.completionDate) ?? new Date(),
+                    templateKey: row.templateKey ?? 'aef-nbte-tvet',
+                    certificateTitle: row.certificateTitle,
                     overallAttendanceRate: row.overallAttendanceRate ?? 80,
                     overallAssessmentScore: row.overallAssessmentScore,
                     grade: row.grade ?? 'Pass',
@@ -504,7 +514,7 @@ class ImportController {
                 'cohortName', 'cohortCode', 'cohortStartDate', 'cohortEndDate',
                 'centreName', 'centreCode', 'centreState',
                 'enrollmentDate', 'completionDate', 'overallAttendanceRate', 'overallAssessmentScore', 'grade',
-                'certNumber', 'certIssueDate',
+                'certNumber', 'certIssueDate', 'templateKey', 'certificateTitle',
                 'unit1Code', 'unit1Title', 'unit1Hours',
                 'unit2Code', 'unit2Title', 'unit2Hours',
                 'unit3Code', 'unit3Title', 'unit3Hours',
@@ -522,7 +532,7 @@ class ImportController {
                 cohortName: 'Cohort 3 – 2024', cohortCode: 'AEF-C3-2024', cohortStartDate: '2024-01-15', cohortEndDate: '2024-06-30',
                 centreName: 'AEF Training Centre Abuja', centreCode: 'AEF-CTR-ABJ', centreState: 'Abuja',
                 enrollmentDate: '2024-01-15', completionDate: '2024-06-30', overallAttendanceRate: 92, overallAssessmentScore: 85, grade: 'Merit',
-                certNumber: '', certIssueDate: '',
+                certNumber: '', certIssueDate: '', templateKey: 'aef-nbte-tvet', certificateTitle: '',
                 unit1Code: 'SOL-001', unit1Title: 'Introduction to Solar Energy', unit1Hours: 24,
                 unit2Code: 'SOL-002', unit2Title: 'Solar PV System Design', unit2Hours: 32,
                 unit3Code: 'SOL-003', unit3Title: 'Installation & Commissioning', unit3Hours: 40,
@@ -541,6 +551,8 @@ class ImportController {
                 { Field: 'skillAreaCategory', Notes: 'Technical / Vocational | Digital & ICT | Creative Arts | Renewable Energy | Business & Entrepreneurship | Agriculture | Other' },
                 { Field: 'grade', Notes: 'e.g. Pass | Merit | Distinction | Fail' },
                 { Field: 'certNumber', Notes: 'Leave empty to auto-generate (e.g. AEF-2024-SOL-00001)' },
+                { Field: 'templateKey', Notes: 'aef-nbte-tvet (2-page, NBTE+TVET logos) | aef-standard (2-page, AEF logo only) | aef-participation (1-page, AEF logo only)' },
+                { Field: 'certificateTitle', Notes: 'Optional custom title override (e.g. Certificate of Attendance)' },
                 { Field: 'unitXTitle', Notes: 'Add up to 20 unit columns: unit1Code, unit1Title, unit1Hours … unit20Code, unit20Title, unit20Hours' },
                 { Field: 'Default Password', Notes: 'Each new trainee gets password: {firstName}@AEF2024 — they must reset on first login' },
             ];

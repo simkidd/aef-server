@@ -1,10 +1,16 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CertificateController = void 0;
+const qrcode_1 = __importDefault(require("qrcode"));
 const certificate_model_js_1 = require("../models/certificate.model.js");
 const certificate_service_js_1 = require("../services/certificate/certificate.service.js");
 const audit_service_js_1 = require("../services/audit/audit.service.js");
 const index_js_1 = require("../utils/index.js");
+const certificateTemplate_js_1 = require("../utils/certificateTemplate.js");
+const certificate_interface_js_1 = require("../interfaces/certificate.interface.js");
 class CertificateController {
     // ─── GET /certificates ───────────────────────────────────────────────────────
     // List certificates. Beneficiaries are auto-scoped to their own.
@@ -46,13 +52,15 @@ class CertificateController {
     });
     // ─── POST /certificates/issue ─────────────────────────────────────────────
     static issueCertificate = (0, index_js_1.asyncHandler)(async (req, res) => {
-        const { enrollmentId, signatoryName, signatoryTitle, grade, score } = req.body;
+        const { enrollmentId, signatoryName, signatoryTitle, grade, score, templateKey, certificateTitle, } = req.body;
         const cert = await certificate_service_js_1.CertificateService.issueCertificate({
             enrollmentId,
             signatoryName,
             signatoryTitle,
             grade,
             score,
+            templateKey,
+            certificateTitle,
         });
         await audit_service_js_1.AuditService.log({
             req,
@@ -98,6 +106,56 @@ class CertificateController {
             throw new index_js_1.AppError('Certificate not found. The verification code is invalid.', 404);
         }
         (0, index_js_1.sendSuccess)(res, cert, 'Authentic Adele Empowerment Foundation Certificate verified.');
+    });
+    // ─── GET /certificates/templates/preview ─────────────────────────────────
+    // Returns rendered HTML for a given templateKey with sample trainee data
+    static previewTemplate = (0, index_js_1.asyncHandler)(async (req, res) => {
+        const rawKey = req.query.templateKey || 'aef-nbte-tvet';
+        const templateKey = certificate_interface_js_1.CERTIFICATE_TEMPLATE_KEYS.includes(rawKey)
+            ? rawKey
+            : 'aef-nbte-tvet';
+        const certificateTitle = req.query.certificateTitle?.trim() || undefined;
+        const verificationUrl = `${process.env.CLIENT_URL || 'http://localhost:3000'}/verify/aef-sample-preview`;
+        const qrCodeDataUrl = await qrcode_1.default.toDataURL(verificationUrl, {
+            width: 220,
+            margin: 1,
+            color: { dark: '#064e3b', light: '#ffffff' },
+            errorCorrectionLevel: 'H',
+        });
+        const html = (0, certificateTemplate_js_1.buildCertificateHtml)({
+            templateKey,
+            certificateTitle,
+            certificateNumber: 'AEF-2026-SOL-00413',
+            verificationCode: 'aef-sample-preview',
+            recipientName: 'John Chukwuemeka Eze',
+            beneficiaryCode: 'AEF-BEN-2026-00101',
+            skillAreaName: 'Solar PV Installation & Maintenance',
+            programTitle: 'AEF Technical & Vocational Empowerment Programme',
+            cohortName: 'Cohort 4 — 2026',
+            centreName: 'AEF Training Centre Abuja',
+            centreState: 'FCT Abuja',
+            issueDate: new Date().toLocaleDateString('en-GB', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            }),
+            overallAttendanceRate: 94.5,
+            overallAssessmentScore: 88,
+            grade: 'Merit',
+            completedUnits: [
+                { code: 'SOL-101', title: 'Electrical Safety & Workshop Practice', hours: 18, status: 'Completed' },
+                { code: 'SOL-102', title: 'Solar Resource Assessment & Sizing', hours: 24, status: 'Completed' },
+                { code: 'SOL-103', title: 'PV Module Mounting & Array Wiring', hours: 30, status: 'Completed' },
+                { code: 'SOL-104', title: 'Inverter, Charge Controller & Battery Bank Setup', hours: 32, status: 'Completed' },
+                { code: 'SOL-105', title: 'System Testing, Commissioning & Troubleshooting', hours: 24, status: 'Completed' },
+            ],
+            signatoryName: 'Hon. Adele Executive Director',
+            signatoryTitle: 'Executive Director, AEF',
+            issuingOrganization: 'Adele Empowerment Foundation',
+            qrCodeDataUrl,
+            verificationUrl,
+        });
+        (0, index_js_1.sendSuccess)(res, { templateKey, html }, 'Template preview generated.');
     });
 }
 exports.CertificateController = CertificateController;

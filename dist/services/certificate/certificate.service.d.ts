@@ -1,3 +1,4 @@
+import type { CertificateTemplateKey } from '../../interfaces/certificate.interface.js';
 export declare class CertificateService {
     /**
      * Generate a verifiable Certificate for an eligible completed trainee.
@@ -9,6 +10,8 @@ export declare class CertificateService {
         signatoryTitle?: string;
         grade?: string;
         score?: number;
+        templateKey?: CertificateTemplateKey;
+        certificateTitle?: string;
     }): Promise<import("mongoose").Document<unknown, {}, import("../../models/certificate.model.js").ICertificateDocument, {}, {}> & import("../../models/certificate.model.js").ICertificateDocument & Required<{
         _id: import("mongoose").Types.ObjectId;
     }> & {

@@ -10,6 +10,29 @@ const path_1 = __importDefault(require("path"));
 const url_1 = require("url");
 const __filename = (0, url_1.fileURLToPath)(import.meta.url);
 const __dirname = path_1.default.dirname(__filename);
+const TEMPLATE_PRESETS = {
+    "aef-nbte-tvet": {
+        defaultTitle: "Certificate of Completion",
+        defaultTagline: "NBTE-TVET Accredited Vocational Training Centre",
+        awardIntro: "has successfully completed the",
+        includeNbteTvetLogos: true,
+        includeUnitsPage: true,
+    },
+    "aef-standard": {
+        defaultTitle: "Certificate of Competency",
+        defaultTagline: "Vocational & Technical Empowerment Initiative",
+        awardIntro: "has successfully completed the",
+        includeNbteTvetLogos: false,
+        includeUnitsPage: true,
+    },
+    "aef-participation": {
+        defaultTitle: "Certificate of Participation",
+        defaultTagline: "Empowerment & Skills Development Programme",
+        awardIntro: "has actively participated in the",
+        includeNbteTvetLogos: false,
+        includeUnitsPage: false,
+    },
+};
 /**
  * Resolves a logo asset as a base64 Data URI from disk.
  */
@@ -35,9 +58,30 @@ function getLogoBase64() {
     return getAssetBase64("adele-logo.png");
 }
 function buildCertificateHtml(data) {
-    const { certificateNumber, recipientName, beneficiaryCode, skillAreaName, programTitle, cohortName, centreName, centreState, issueDate, overallAttendanceRate, overallAssessmentScore, grade, completedUnits = [], completedUnitsCount, signatoryTitle, issuingOrganization, qrCodeDataUrl, logoDataUrl = getLogoBase64(), } = data;
-    const nbteLogoDataUrl = getAssetBase64("nbte-logo.png");
-    const tvetLogoDataUrl = getAssetBase64("tvet-logo.png");
+    const { templateKey = "aef-nbte-tvet", certificateTitle, tagline, includeUnitsPage: includeUnitsPageOverride, extraLogos = [], certificateNumber, recipientName, beneficiaryCode, skillAreaName, programTitle, cohortName, centreName, centreState, issueDate, overallAttendanceRate, overallAssessmentScore, grade, completedUnits = [], completedUnitsCount, signatoryTitle, issuingOrganization, qrCodeDataUrl, logoDataUrl = getLogoBase64(), } = data;
+    const preset = TEMPLATE_PRESETS[templateKey] ?? TEMPLATE_PRESETS["aef-nbte-tvet"];
+    const resolvedTitle = certificateTitle || preset.defaultTitle;
+    const resolvedTagline = tagline || preset.defaultTagline;
+    const resolvedIncludeUnitsPage = includeUnitsPageOverride ?? preset.includeUnitsPage;
+    const logos = [];
+    if (logoDataUrl) {
+        logos.push({ name: "Adele Foundation Logo", dataUrl: logoDataUrl });
+    }
+    if (preset.includeNbteTvetLogos) {
+        const nbteLogoDataUrl = getAssetBase64("nbte-logo.png");
+        const tvetLogoDataUrl = getAssetBase64("tvet-logo.png");
+        if (nbteLogoDataUrl)
+            logos.push({ name: "NBTE Logo", dataUrl: nbteLogoDataUrl });
+        if (tvetLogoDataUrl)
+            logos.push({ name: "TVET Logo", dataUrl: tvetLogoDataUrl });
+    }
+    for (const extra of extraLogos) {
+        if (extra.dataUrl)
+            logos.push(extra);
+    }
+    const logosHtml = logos
+        .map((logo, idx) => `${idx > 0 ? '<div class="logo-sep"></div>' : ""}<img class="org-logo" src="${logo.dataUrl}" alt="${logo.name}" />`)
+        .join("");
     const unitsCompleted = completedUnitsCount ?? completedUnits.length;
     const totalHours = completedUnits.reduce((sum, u) => sum + (u.hours ?? 0), 0);
     const pageDecorHtml = `
@@ -662,23 +706,15 @@ function buildCertificateHtml(data) {
       <!-- Header: Logos | Org Name | Cert Number Badge -->
       <div class="header">
 
-        <!-- Centered: AEF logo + partner logos -->
+        <!-- Centered: AEF logo + partner/accreditation logos -->
         <div class="logo-row">
-          ${logoDataUrl
-        ? `<img class="org-logo" src="${logoDataUrl}" alt="Adele Foundation Logo" />`
-        : ""}
-          ${nbteLogoDataUrl
-        ? `<div class="logo-sep"></div><img class="org-logo" src="${nbteLogoDataUrl}" alt="NBTE Logo" />`
-        : ""}
-          ${tvetLogoDataUrl
-        ? `<div class="logo-sep"></div><img class="org-logo" src="${tvetLogoDataUrl}" alt="TVET Logo" />`
-        : ""}
+          ${logosHtml}
         </div>
 
         <!-- Center: Org name + tagline -->
         <div class="org-info">
           <div class="org-name">${issuingOrganization}</div>
-          <div class="org-tagline">NBTE-TVET Accredited Vocational Training Centre</div>
+          <div class="org-tagline">${resolvedTagline}</div>
         </div>
 
         <!-- Right: Certificate number -->
@@ -693,7 +729,7 @@ function buildCertificateHtml(data) {
 
         <!-- Title -->
         <div class="title-block">
-          <div class="cert-title">Certificate of Completion</div>
+          <div class="cert-title">${resolvedTitle}</div>
         </div>
 
         <!-- Recipient -->
@@ -704,7 +740,7 @@ function buildCertificateHtml(data) {
 
         <!-- Award text -->
         <div class="award-text">
-          <div class="award-intro">has successfully completed the</div>
+          <div class="award-intro">${preset.awardIntro}</div>
           <div class="award-program">${programTitle}</div>
           <div class="award-skill">${skillAreaName} &nbsp;·&nbsp; ${cohortName}</div>
           <div class="award-location">at the ${centreName}${centreState ? `, ${centreState}` : ""}.</div>
@@ -739,7 +775,8 @@ function buildCertificateHtml(data) {
 
   </div>
 
-  <!-- ════════════════════ PAGE 2: COMPLETED UNITS ════════════════════ -->
+  ${resolvedIncludeUnitsPage
+        ? `<!-- ════════════════════ PAGE 2: COMPLETED UNITS ════════════════════ -->
   <div class="page">
     ${pageDecorHtml}
 
@@ -781,7 +818,7 @@ function buildCertificateHtml(data) {
 
       <div class="units-table-wrap">
         ${completedUnits.length > 0
-        ? `<table class="units-table">
+            ? `<table class="units-table">
                 <thead>
                   <tr>
                     <th class="center" style="width: 12mm;">#</th>
@@ -793,7 +830,7 @@ function buildCertificateHtml(data) {
                 </thead>
                 <tbody>
                   ${completedUnits
-            .map((unit, idx) => `
+                .map((unit, idx) => `
                   <tr>
                     <td class="center">${idx + 1}</td>
                     <td class="unit-code">${unit.code || `UNIT-${String(idx + 1).padStart(2, "0")}`}</td>
@@ -801,10 +838,10 @@ function buildCertificateHtml(data) {
                     <td class="center">${unit.hours != null ? `${unit.hours} hrs` : "—"}</td>
                     <td class="center"><span class="unit-status">${unit.status || "Completed"}</span></td>
                   </tr>`)
-            .join("")}
+                .join("")}
                 </tbody>
               </table>`
-        : `<div class="units-empty">
+            : `<div class="units-empty">
                 Total Completed Units Recorded: ${unitsCompleted} &nbsp;·&nbsp; ${skillAreaName} (${cohortName})
               </div>`}
       </div>
@@ -815,7 +852,8 @@ function buildCertificateHtml(data) {
         <div class="transcript-footer-right">${signatoryTitle || "Director"} &nbsp;·&nbsp; ${issuingOrganization}</div>
       </div>
     </div>
-  </div>
+  </div>`
+        : ""}
 </body>
 </html>`;
 }

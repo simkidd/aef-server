@@ -42,9 +42,15 @@ class CertificateService {
         const centre = enrollment.centreId;
         const certCode = `AEF-${new Date().getFullYear()}-${skill?.code || 'GEN'}-${Math.floor(10000 + Math.random() * 90000)}`;
         const verificationCode = crypto_1.default.randomBytes(16).toString('hex');
+        const resolvedTemplateKey = params.templateKey ||
+            skill?.certificateTemplateKey ||
+            program?.certificateTemplateKey ||
+            'aef-nbte-tvet';
         const cert = await certificate_model_js_1.Certificate.create({
             certificateNumber: certCode,
             verificationCode,
+            templateKey: resolvedTemplateKey,
+            certificateTitle: params.certificateTitle,
             beneficiaryId: enrollment.beneficiaryId,
             enrollmentId: enrollment._id,
             programId: enrollment.programId,
@@ -80,9 +86,9 @@ class CertificateService {
     static async generateCertificatePdf(certificateId) {
         const cert = await certificate_model_js_1.Certificate.findById(certificateId)
             .populate('beneficiaryId', 'firstName lastName beneficiaryCode')
-            .populate('programId', 'title code organizerName')
+            .populate('programId', 'title code organizerName certificateTemplateKey')
             .populate('cohortId', 'name cohortCode')
-            .populate('skillAreaId', 'name code category')
+            .populate('skillAreaId', 'name code category certificateTemplateKey certificationType')
             .populate('centreId', 'name centreCode state')
             .lean();
         if (!cert) {
@@ -105,8 +111,14 @@ class CertificateService {
             color: { dark: '#064e3b', light: '#ffffff' },
             errorCorrectionLevel: 'H',
         });
+        const resolvedTemplateKey = cert.templateKey ||
+            skill?.certificateTemplateKey ||
+            prog?.certificateTemplateKey ||
+            'aef-nbte-tvet';
         // 3. Build HTML
         const html = (0, certificateTemplate_js_1.buildCertificateHtml)({
+            templateKey: resolvedTemplateKey,
+            certificateTitle: cert.certificateTitle,
             certificateNumber: cert.certificateNumber,
             verificationCode: cert.verificationCode,
             recipientName: ben ? `${ben.firstName} ${ben.lastName}` : 'Graduate',

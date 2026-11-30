@@ -1,3 +1,4 @@
+import type { CertificateTemplateKey } from "../interfaces/certificate.interface.js";
 /**
  * Certificate HTML Template
  * Generates a full-page A4 HTML string for a given certificate.
@@ -9,7 +10,16 @@ export interface CompletedUnit {
     hours?: number;
     status?: string;
 }
+export interface CertificateLogoItem {
+    name: string;
+    dataUrl: string;
+}
 export interface CertificateTemplateData {
+    templateKey?: CertificateTemplateKey;
+    certificateTitle?: string;
+    tagline?: string;
+    includeUnitsPage?: boolean;
+    extraLogos?: CertificateLogoItem[];
     certificateNumber: string;
     verificationCode: string;
     recipientName: string;

@@ -1,5 +1,8 @@
 import mongoose, { Document, Schema } from 'mongoose';
-import { ICertificate } from '../interfaces/certificate.interface.js';
+import {
+  CERTIFICATE_TEMPLATE_KEYS,
+  ICertificate,
+} from '../interfaces/certificate.interface.js';
 
 export interface ICertificateDocument extends Omit<ICertificate, '_id'>, Document {}
 
@@ -7,6 +10,12 @@ const CertificateSchema = new Schema<ICertificateDocument>(
   {
     certificateNumber: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },
     verificationCode: { type: String, required: true, unique: true, index: true },
+    templateKey: {
+      type: String,
+      enum: CERTIFICATE_TEMPLATE_KEYS,
+      default: 'aef-nbte-tvet',
+    },
+    certificateTitle: { type: String, trim: true },
     beneficiaryId: { type: Schema.Types.ObjectId, ref: 'BeneficiaryProfile', required: true, index: true },
     enrollmentId: { type: Schema.Types.ObjectId, ref: 'Enrollment', required: true, unique: true, index: true },
     programId: { type: Schema.Types.ObjectId, ref: 'Program', required: true, index: true },

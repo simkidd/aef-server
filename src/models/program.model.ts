@@ -1,5 +1,6 @@
 import mongoose, { Document, Schema } from "mongoose";
 import { ISkillArea, IProgram } from "../interfaces/program.interface.js";
+import { CERTIFICATE_TEMPLATE_KEYS } from "../interfaces/certificate.interface.js";
 
 export interface ISkillAreaDocument extends Omit<ISkillArea, "_id">, Document {}
 export interface IProgramDocument extends Omit<IProgram, "_id">, Document {}
@@ -40,6 +41,10 @@ const SkillAreaSchema = new Schema<ISkillAreaDocument>(
         "Certificate of Participation",
       ],
       default: "AEF Certificate of Competency",
+    },
+    certificateTemplateKey: {
+      type: String,
+      enum: CERTIFICATE_TEMPLATE_KEYS,
     },
     requiredFacilities: [{ type: String }],
     requiredEquipment: [{ type: String }],
@@ -128,6 +133,11 @@ const ProgramSchema = new Schema<IProgramDocument>(
     bannerUrl: { type: String },
     isFeatured: { type: Boolean, default: false },
     published: { type: Boolean, default: false, index: true },
+    certificateTemplateKey: {
+      type: String,
+      enum: CERTIFICATE_TEMPLATE_KEYS,
+      default: "aef-nbte-tvet",
+    },
     notes: { type: String },
   },
   { timestamps: true },

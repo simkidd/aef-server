@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Program = exports.SkillArea = void 0;
 const mongoose_1 = __importStar(require("mongoose"));
+const certificate_interface_js_1 = require("../interfaces/certificate.interface.js");
 const SkillAreaSchema = new mongoose_1.Schema({
     name: { type: String, required: true, trim: true },
     code: {
@@ -70,6 +71,10 @@ const SkillAreaSchema = new mongoose_1.Schema({
             "Certificate of Participation",
         ],
         default: "AEF Certificate of Competency",
+    },
+    certificateTemplateKey: {
+        type: String,
+        enum: certificate_interface_js_1.CERTIFICATE_TEMPLATE_KEYS,
     },
     requiredFacilities: [{ type: String }],
     requiredEquipment: [{ type: String }],
@@ -150,6 +155,11 @@ const ProgramSchema = new mongoose_1.Schema({
     bannerUrl: { type: String },
     isFeatured: { type: Boolean, default: false },
     published: { type: Boolean, default: false, index: true },
+    certificateTemplateKey: {
+        type: String,
+        enum: certificate_interface_js_1.CERTIFICATE_TEMPLATE_KEYS,
+        default: "aef-nbte-tvet",
+    },
     notes: { type: String },
 }, { timestamps: true });
 exports.Program = mongoose_1.default.model("Program", ProgramSchema);

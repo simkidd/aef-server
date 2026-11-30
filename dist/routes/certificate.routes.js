@@ -11,6 +11,8 @@ const router = (0, express_1.Router)();
 // Verify a certificate by its public hash — no login required
 router.get('/verify/:code', certificate_controller_js_1.CertificateController.verifyPublicCertificate);
 // ─── Protected ───────────────────────────────────────────────────────────────
+// Preview certificate HTML template with sample data
+router.get('/templates/preview', auth_middleware_js_1.authenticate, certificate_controller_js_1.CertificateController.previewTemplate);
 // List certificates (beneficiaries auto-scoped to their own)
 router.get('/', auth_middleware_js_1.authenticate, certificate_controller_js_1.CertificateController.getCertificates);
 // Issue a new certificate (admin only)

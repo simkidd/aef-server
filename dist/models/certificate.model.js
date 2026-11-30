@@ -35,9 +35,16 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Certificate = void 0;
 const mongoose_1 = __importStar(require("mongoose"));
+const certificate_interface_js_1 = require("../interfaces/certificate.interface.js");
 const CertificateSchema = new mongoose_1.Schema({
     certificateNumber: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },
     verificationCode: { type: String, required: true, unique: true, index: true },
+    templateKey: {
+        type: String,
+        enum: certificate_interface_js_1.CERTIFICATE_TEMPLATE_KEYS,
+        default: 'aef-nbte-tvet',
+    },
+    certificateTitle: { type: String, trim: true },
     beneficiaryId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'BeneficiaryProfile', required: true, index: true },
     enrollmentId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Enrollment', required: true, unique: true, index: true },
     programId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Program', required: true, index: true },

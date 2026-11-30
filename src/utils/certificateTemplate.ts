@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import type { CertificateTemplateKey } from "../interfaces/certificate.interface.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,7 +19,17 @@ export interface CompletedUnit {
   status?: string;
 }
 
+export interface CertificateLogoItem {
+  name: string;
+  dataUrl: string;
+}
+
 export interface CertificateTemplateData {
+  templateKey?: CertificateTemplateKey;
+  certificateTitle?: string;
+  tagline?: string;
+  includeUnitsPage?: boolean;
+  extraLogos?: CertificateLogoItem[];
   certificateNumber: string;
   verificationCode: string;
   recipientName: string;
@@ -41,6 +52,38 @@ export interface CertificateTemplateData {
   verificationUrl: string;
   logoDataUrl?: string; // base64 PNG data URL of organization logo
 }
+
+interface TemplatePreset {
+  defaultTitle: string;
+  defaultTagline: string;
+  awardIntro: string;
+  includeNbteTvetLogos: boolean;
+  includeUnitsPage: boolean;
+}
+
+const TEMPLATE_PRESETS: Record<CertificateTemplateKey, TemplatePreset> = {
+  "aef-nbte-tvet": {
+    defaultTitle: "Certificate of Completion",
+    defaultTagline: "NBTE-TVET Accredited Vocational Training Centre",
+    awardIntro: "has successfully completed the",
+    includeNbteTvetLogos: true,
+    includeUnitsPage: true,
+  },
+  "aef-standard": {
+    defaultTitle: "Certificate of Competency",
+    defaultTagline: "Vocational & Technical Empowerment Initiative",
+    awardIntro: "has successfully completed the",
+    includeNbteTvetLogos: false,
+    includeUnitsPage: true,
+  },
+  "aef-participation": {
+    defaultTitle: "Certificate of Participation",
+    defaultTagline: "Empowerment & Skills Development Programme",
+    awardIntro: "has actively participated in the",
+    includeNbteTvetLogos: false,
+    includeUnitsPage: false,
+  },
+};
 
 /**
  * Resolves a logo asset as a base64 Data URI from disk.
@@ -70,6 +113,11 @@ export function getLogoBase64(): string {
 
 export function buildCertificateHtml(data: CertificateTemplateData): string {
   const {
+    templateKey = "aef-nbte-tvet",
+    certificateTitle,
+    tagline,
+    includeUnitsPage: includeUnitsPageOverride,
+    extraLogos = [],
     certificateNumber,
     recipientName,
     beneficiaryCode,
@@ -90,8 +138,32 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
     logoDataUrl = getLogoBase64(),
   } = data;
 
-  const nbteLogoDataUrl = getAssetBase64("nbte-logo.png");
-  const tvetLogoDataUrl = getAssetBase64("tvet-logo.png");
+  const preset = TEMPLATE_PRESETS[templateKey] ?? TEMPLATE_PRESETS["aef-nbte-tvet"];
+  const resolvedTitle = certificateTitle || preset.defaultTitle;
+  const resolvedTagline = tagline || preset.defaultTagline;
+  const resolvedIncludeUnitsPage = includeUnitsPageOverride ?? preset.includeUnitsPage;
+
+  const logos: CertificateLogoItem[] = [];
+  if (logoDataUrl) {
+    logos.push({ name: "Adele Foundation Logo", dataUrl: logoDataUrl });
+  }
+  if (preset.includeNbteTvetLogos) {
+    const nbteLogoDataUrl = getAssetBase64("nbte-logo.png");
+    const tvetLogoDataUrl = getAssetBase64("tvet-logo.png");
+    if (nbteLogoDataUrl) logos.push({ name: "NBTE Logo", dataUrl: nbteLogoDataUrl });
+    if (tvetLogoDataUrl) logos.push({ name: "TVET Logo", dataUrl: tvetLogoDataUrl });
+  }
+  for (const extra of extraLogos) {
+    if (extra.dataUrl) logos.push(extra);
+  }
+
+  const logosHtml = logos
+    .map(
+      (logo, idx) =>
+        `${idx > 0 ? '<div class="logo-sep"></div>' : ""}<img class="org-logo" src="${logo.dataUrl}" alt="${logo.name}" />`
+    )
+    .join("");
+
   const unitsCompleted = completedUnitsCount ?? completedUnits.length;
   const totalHours = completedUnits.reduce((sum, u) => sum + (u.hours ?? 0), 0);
 
@@ -718,29 +790,15 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       <!-- Header: Logos | Org Name | Cert Number Badge -->
       <div class="header">
 
-        <!-- Centered: AEF logo + partner logos -->
+        <!-- Centered: AEF logo + partner/accreditation logos -->
         <div class="logo-row">
-          ${
-            logoDataUrl
-              ? `<img class="org-logo" src="${logoDataUrl}" alt="Adele Foundation Logo" />`
-              : ""
-          }
-          ${
-            nbteLogoDataUrl
-              ? `<div class="logo-sep"></div><img class="org-logo" src="${nbteLogoDataUrl}" alt="NBTE Logo" />`
-              : ""
-          }
-          ${
-            tvetLogoDataUrl
-              ? `<div class="logo-sep"></div><img class="org-logo" src="${tvetLogoDataUrl}" alt="TVET Logo" />`
-              : ""
-          }
+          ${logosHtml}
         </div>
 
         <!-- Center: Org name + tagline -->
         <div class="org-info">
           <div class="org-name">${issuingOrganization}</div>
-          <div class="org-tagline">NBTE-TVET Accredited Vocational Training Centre</div>
+          <div class="org-tagline">${resolvedTagline}</div>
         </div>
 
         <!-- Right: Certificate number -->
@@ -755,7 +813,7 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
 
         <!-- Title -->
         <div class="title-block">
-          <div class="cert-title">Certificate of Completion</div>
+          <div class="cert-title">${resolvedTitle}</div>
         </div>
 
         <!-- Recipient -->
@@ -766,7 +824,7 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
 
         <!-- Award text -->
         <div class="award-text">
-          <div class="award-intro">has successfully completed the</div>
+          <div class="award-intro">${preset.awardIntro}</div>
           <div class="award-program">${programTitle}</div>
           <div class="award-skill">${skillAreaName} &nbsp;·&nbsp; ${cohortName}</div>
           <div class="award-location">at the ${centreName}${centreState ? `, ${centreState}` : ""}.</div>
@@ -801,7 +859,9 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
 
   </div>
 
-  <!-- ════════════════════ PAGE 2: COMPLETED UNITS ════════════════════ -->
+  ${
+    resolvedIncludeUnitsPage
+      ? `<!-- ════════════════════ PAGE 2: COMPLETED UNITS ════════════════════ -->
   <div class="page">
     ${pageDecorHtml}
 
@@ -881,7 +941,9 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
         <div class="transcript-footer-right">${signatoryTitle || "Director"} &nbsp;·&nbsp; ${issuingOrganization}</div>
       </div>
     </div>
-  </div>
+  </div>`
+      : ""
+  }
 </body>
 </html>`;
 }
