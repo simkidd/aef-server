@@ -17,14 +17,17 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendOtpEmail = sendOtpEmail;
 exports.sendWelcomeEmail = sendWelcomeEmail;
 exports.sendApplicationStatusEmail = sendApplicationStatusEmail;
+exports.sendCertificateEmail = sendCertificateEmail;
 const mailer_js_1 = require("../mailer.js");
 const otp_template_js_1 = require("./otp.template.js");
 const welcome_template_js_1 = require("./welcome.template.js");
 const application_status_template_js_1 = require("./application-status.template.js");
+const certificate_template_js_1 = require("./certificate.template.js");
 __exportStar(require("./base.template.js"), exports);
 __exportStar(require("./otp.template.js"), exports);
 __exportStar(require("./welcome.template.js"), exports);
 __exportStar(require("./application-status.template.js"), exports);
+__exportStar(require("./certificate.template.js"), exports);
 /**
  * Helper to dispatch an OTP verification email using Brevo
  */
@@ -56,6 +59,19 @@ async function sendApplicationStatusEmail(to, statusProps) {
         to,
         subject: `Application Update: ${statusProps.status} - ${statusProps.programTitle}`,
         htmlContent,
+    });
+}
+/**
+ * Helper to dispatch a Certificate email with optional PDF attachment using Brevo
+ */
+async function sendCertificateEmail(to, certProps, options) {
+    const htmlContent = (0, certificate_template_js_1.renderCertificateEmail)(certProps);
+    return (0, mailer_js_1.sendEmail)({
+        to,
+        subject: options?.subject?.trim() ||
+            `Your Certificate: ${certProps.skillAreaName} - Adele Empowerment Foundation`,
+        htmlContent,
+        attachments: options?.attachments,
     });
 }
 //# sourceMappingURL=index.js.map

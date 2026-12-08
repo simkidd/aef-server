@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import QRCode from 'qrcode';
 import { Certificate } from '../models/certificate.model.js';
 import { CertificateService } from '../services/certificate/certificate.service.js';
+import { CertificateEmailService } from '../services/certificate/certificate-email.service.js';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware.js';
 import { AuditService } from '../services/audit/audit.service.js';
 import { asyncHandler, sendSuccess, AppError, paginate } from '../utils/index.js';
@@ -179,5 +180,84 @@ export class CertificateController {
     });
 
     sendSuccess(res, { templateKey, html }, 'Template preview generated.');
+  });
+
+  // ─── GET /certificates/email-template ────────────────────────────────────
+  // Download sample Excel/CSV template for bulk certificate email dispatch
+  public static downloadEmailTemplate = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const format = req.query.format === 'csv' ? 'csv' : 'xlsx';
+    const buffer = CertificateEmailService.generateSampleTemplateBuffer(format);
+
+    if (format === 'csv') {
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename="certificate-trainees-template.csv"');
+    } else {
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      res.setHeader('Content-Disposition', 'attachment; filename="certificate-trainees-template.xlsx"');
+    }
+
+    res.send(buffer);
+  });
+
+  // ─── POST /certificates/parse-excel ──────────────────────────────────────
+  // Upload Excel/CSV and return parsed trainee rows to populate the selection table
+  public static parseTraineeExcel = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.file) {
+      throw new AppError('Please upload a CSV or Excel (.xlsx, .xls) file.', 400);
+    }
+
+    const parsed = CertificateEmailService.parseTraineeExcel(req.file.buffer);
+    sendSuccess(res, parsed, `Parsed ${parsed.totalRows} trainee record(s) from spreadsheet.`);
+  });
+
+  // ─── POST /certificates/send-bulk-email ──────────────────────────────────
+  // Generate PDFs and send certificate emails to selected trainee records
+  public static sendBulkCertificateEmails = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { trainees, options } = req.body;
+
+    if (!Array.isArray(trainees) || trainees.length === 0) {
+      throw new AppError('Please select at least one trainee to send certificates.', 400);
+    }
+
+    const result = await CertificateEmailService.sendBulkCertificateEmails(trainees, options);
+
+    await AuditService.log({
+      req,
+      action: 'CERTIFICATE_BULK_EMAILED',
+      entityType: 'Certificate',
+      entityId: 'bulk-email',
+      reason: `Dispatched ${result.summary.sent} of ${result.summary.total} certificate emails (${result.summary.failed} failed).`,
+    });
+
+    sendSuccess(
+      res,
+      result,
+      `Dispatched ${result.summary.sent} of ${result.summary.total} certificate email(s).`,
+    );
+  });
+
+  // ─── POST /certificates/:id/send-email ───────────────────────────────────
+  // Email an already-issued certificate PDF to its beneficiary
+  public static sendIssuedCertificateEmail = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { id } = req.params;
+    const { customMessage, emailSubject } = req.body || {};
+
+    const result = await CertificateEmailService.sendIssuedCertificateEmail(id, {
+      customMessage,
+      emailSubject,
+    });
+
+    await AuditService.log({
+      req,
+      action: 'CERTIFICATE_EMAILED',
+      entityType: 'Certificate',
+      entityId: id,
+      reason: `Emailed certificate ${result.certificateNumber} to ${result.email}`,
+    });
+
+    sendSuccess(res, result, `Certificate emailed to ${result.email}.`);
   });
 }

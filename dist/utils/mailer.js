@@ -4,13 +4,28 @@ exports.sendEmail = sendEmail;
 const env_js_1 = require("../config/env.js");
 const logger_js_1 = require("./logger.js");
 async function sendEmail(payload) {
-    const { to, subject, htmlContent, fromName, fromEmail } = payload;
+    const { to, subject, htmlContent, fromName, fromEmail, attachments } = payload;
     const apiKey = env_js_1.ENV.BREVO_API_KEY;
     if (!apiKey) {
         logger_js_1.logger.warn(`No email provider API key configured in ENV — skipping email dispatch to: ${to} | subject: ${subject}`);
         return false;
     }
     try {
+        const body = {
+            sender: {
+                name: fromName || env_js_1.ENV.BREVO_FROM_NAME,
+                email: fromEmail || env_js_1.ENV.BREVO_FROM_EMAIL,
+            },
+            to: [{ email: to }],
+            subject,
+            htmlContent,
+        };
+        if (attachments && attachments.length > 0) {
+            body.attachment = attachments.map((att) => ({
+                name: att.name,
+                content: att.content,
+            }));
+        }
         const response = await fetch('https://api.brevo.com/v3/smtp/email', {
             method: 'POST',
             headers: {
@@ -18,15 +33,7 @@ async function sendEmail(payload) {
                 'api-key': apiKey,
                 'content-type': 'application/json',
             },
-            body: JSON.stringify({
-                sender: {
-                    name: fromName || env_js_1.ENV.BREVO_FROM_NAME,
-                    email: fromEmail || env_js_1.ENV.BREVO_FROM_EMAIL,
-                },
-                to: [{ email: to }],
-                subject,
-                htmlContent,
-            }),
+            body: JSON.stringify(body),
         });
         if (!response.ok) {
             const errBody = await response.text();
