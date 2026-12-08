@@ -7,9 +7,6 @@ exports.getLogoBase64 = getLogoBase64;
 exports.buildCertificateHtml = buildCertificateHtml;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
-const url_1 = require("url");
-const __filename = (0, url_1.fileURLToPath)(import.meta.url);
-const __dirname = path_1.default.dirname(__filename);
 const TEMPLATE_PRESETS = {
     "aef-nbte-tvet": {
         defaultTitle: "Certificate of Completion",
