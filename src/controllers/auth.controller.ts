@@ -4,6 +4,7 @@ import { Auth, AuthSession, Otp } from "../models/auth.model.js";
 import { BeneficiaryProfile } from "../models/beneficiaryProfile.model.js";
 import { Role } from "../models/role.model.js";
 import { AuthenticatedRequest } from "../middlewares/auth.middleware.js";
+import { uploadToCloudinary } from "../config/cloudinary.js";
 import {
   signAccessToken,
   signRefreshToken,
@@ -626,6 +627,52 @@ export class AuthController {
       await auth.save();
 
       return sendSuccess(res, null, "Password changed successfully");
+    }
+  );
+
+  /**
+   * [PORTAL] Upload passport photograph for the authenticated trainee
+   */
+  public static uploadPassportPhoto = asyncHandler(
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!req.user) {
+        throw new AppError("Unauthorized", 401);
+      }
+
+      if (!req.file) {
+        throw new AppError("Please select a passport photograph to upload.", 400);
+      }
+
+      const user = await User.findById(req.user.userId);
+      if (!user) {
+        throw new AppError("User not found", 404);
+      }
+
+      const uploadResult = await uploadToCloudinary(req.file, {
+        folder: "adele-foundation/passports",
+      });
+
+      const photoUrl = uploadResult.secure_url;
+      user.avatarUrl = photoUrl;
+      await user.save();
+
+      let beneficiaryProfile = null;
+      if (user.beneficiaryProfileId) {
+        beneficiaryProfile = await BeneficiaryProfile.findByIdAndUpdate(
+          user.beneficiaryProfileId,
+          { profilePhotoUrl: photoUrl },
+          { new: true }
+        );
+      }
+
+      return sendSuccess(
+        res,
+        {
+          profilePhotoUrl: photoUrl,
+          beneficiaryProfile,
+        },
+        "Passport photograph uploaded successfully"
+      );
     }
   );
 }

@@ -128,26 +128,34 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
     grade,
     completedUnits = [],
     completedUnitsCount,
+    signatoryName = "Authorized Signatory",
     signatoryTitle,
     issuingOrganization,
     qrCodeDataUrl,
     logoDataUrl = getLogoBase64(),
   } = data;
 
-  const preset = TEMPLATE_PRESETS[templateKey] ?? TEMPLATE_PRESETS["aef-nbte-tvet"];
+  const preset =
+    TEMPLATE_PRESETS[templateKey] ?? TEMPLATE_PRESETS["aef-nbte-tvet"];
   const resolvedTitle = certificateTitle || preset.defaultTitle;
+  const resolvedSubtitle =
+    resolvedTitle.replace(/^certificate\s+/i, "").trim() || "OF COMPLETION";
   const resolvedTagline = tagline || preset.defaultTagline;
-  const resolvedIncludeUnitsPage = includeUnitsPageOverride ?? preset.includeUnitsPage;
+  const resolvedIncludeUnitsPage =
+    includeUnitsPageOverride ?? preset.includeUnitsPage;
 
+  const resolvedLogoDataUrl = logoDataUrl || getLogoBase64();
   const logos: CertificateLogoItem[] = [];
-  if (logoDataUrl) {
-    logos.push({ name: "Adele Foundation Logo", dataUrl: logoDataUrl });
+  if (resolvedLogoDataUrl) {
+    logos.push({ name: "Adele Foundation Logo", dataUrl: resolvedLogoDataUrl });
   }
   if (preset.includeNbteTvetLogos) {
     const nbteLogoDataUrl = getAssetBase64("nbte-logo.png");
     const tvetLogoDataUrl = getAssetBase64("tvet-logo.png");
-    if (nbteLogoDataUrl) logos.push({ name: "NBTE Logo", dataUrl: nbteLogoDataUrl });
-    if (tvetLogoDataUrl) logos.push({ name: "TVET Logo", dataUrl: tvetLogoDataUrl });
+    if (nbteLogoDataUrl)
+      logos.push({ name: "NBTE Logo", dataUrl: nbteLogoDataUrl });
+    if (tvetLogoDataUrl)
+      logos.push({ name: "TVET Logo", dataUrl: tvetLogoDataUrl });
   }
   for (const extra of extraLogos) {
     if (extra.dataUrl) logos.push(extra);
@@ -156,59 +164,52 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
   const logosHtml = logos
     .map(
       (logo, idx) =>
-        `${idx > 0 ? '<div class="logo-sep"></div>' : ""}<img class="org-logo" src="${logo.dataUrl}" alt="${logo.name}" />`
+        `${idx > 0 ? '<div class="logo-sep"></div>' : ""}<img class="org-logo" src="${logo.dataUrl}" alt="${logo.name}" />`,
     )
     .join("");
 
   const unitsCompleted = completedUnitsCount ?? completedUnits.length;
   const totalHours = completedUnits.reduce((sum, u) => sum + (u.hours ?? 0), 0);
 
-  const pageDecorHtml = `
-    <!-- Watermark -->
+  const watermarkHtml = `
+    <!-- Faint Center Crest Watermark -->
     <div class="watermark">
-      <span class="watermark-text">AEF</span>
+      ${
+        resolvedLogoDataUrl
+          ? `<img class="watermark-img" src="${resolvedLogoDataUrl}" alt="" />`
+          : `<span class="watermark-text">AEF</span>`
+      }
     </div>
+  `;
 
-    <!-- Border frames -->
-    <div class="frame-outer"></div>
-    <div class="frame-inner"></div>
+  const page1DecorHtml = `
+    ${watermarkHtml}
 
-    <!-- Corner ornaments -->
-    <div class="corner corner-tl">
-      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
-        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
-        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
-        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
-      </svg>
-    </div>
-    <div class="corner corner-tr">
-      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
-        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
-        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
-        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
-      </svg>
-    </div>
-    <div class="corner corner-bl">
-      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
-        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
-        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
-        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
-      </svg>
-    </div>
-    <div class="corner corner-br">
-      <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 4 L4 56 M4 4 L56 4" stroke="#064e3b" stroke-width="2.5"/>
-        <path d="M12 4 L12 20 M4 12 L20 12" stroke="#10b981" stroke-width="1"/>
-        <circle cx="4" cy="4" r="3" fill="#064e3b"/>
-        <circle cx="12" cy="12" r="1.5" fill="#10b981"/>
-      </svg>
-    </div>
+    <!-- Canva-style Two-Tone Frame Lines (Green Top/Left, Navy Right/Bottom) -->
+    <div class="border-top-left-h"></div>
+    <div class="border-top-right-h"></div>
+    <div class="border-left-v"></div>
+    <div class="border-right-v"></div>
+    <div class="border-bottom-h"></div>
 
-    <!-- Left accent strip -->
-    <div class="left-strip"></div>
+    <!-- Top-Left Diagonal Black & Green Ribbons -->
+    <svg class="ribbon-tl" viewBox="0 0 220 220" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="0,0 135,0 0,135" fill="#0a0a0a"/>
+      <polygon points="105,0 150,0 0,150 0,105" fill="#008000"/>
+      <polygon points="165,0 210,0 85,125 85,80" fill="#0a0a0a"/>
+      <polygon points="195,0 220,0 95,125 95,100" fill="#008000"/>
+    </svg>
+
+    <!-- Bottom-Right Diagonal Black & Green Ribbon (Outer Only) -->
+    <svg class="ribbon-br" viewBox="0 0 220 220" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="220,220 85,220 220,85" fill="#0a0a0a"/>
+      <polygon points="115,220 70,220 220,70 220,115" fill="#008000"/>
+    </svg>
+  `;
+
+  const page2DecorHtml = `
+    ${watermarkHtml}
+    <div class="page2-border"></div>
   `;
 
   return `<!DOCTYPE html>
@@ -218,7 +219,7 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Certificate – ${certificateNumber}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=Inter:wght@300;400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=Inter:wght@300;400;500;600;700;800&display=swap');
 
     * {
       margin: 0;
@@ -255,34 +256,72 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       break-after: auto;
     }
 
-    /* ─── Decorative outer and inner border frame ─── */
-    .frame-outer {
+    /* ─── Canva Two-Tone Border Lines ─── */
+    .border-top-left-h {
       position: absolute;
-      inset: 8mm;
-      border: 2.5px solid #064e3b;
-      pointer-events: none;
+      top: 10mm;
+      left: 72mm;
+      right: 170mm;
+      height: 2px;
+      background: #008000;
       z-index: 10;
     }
-    .frame-inner {
+    .border-top-right-h {
       position: absolute;
-      inset: 10.5mm;
-      border: 0.8px solid #6ee7b7;
-      pointer-events: none;
+      top: 10mm;
+      left: 170mm;
+      right: 10mm;
+      height: 2px;
+      background: #008000;
+      z-index: 10;
+    }
+    .border-left-v {
+      position: absolute;
+      top: 64mm;
+      bottom: 10mm;
+      left: 10mm;
+      width: 2px;
+      background: #008000;
+      z-index: 10;
+    }
+    .border-right-v {
+      position: absolute;
+      top: 10mm;
+      bottom: 64mm;
+      right: 10mm;
+      width: 2px;
+      background: #1e3a8a;
+      z-index: 10;
+    }
+    .border-bottom-h {
+      position: absolute;
+      bottom: 10mm;
+      left: 10mm;
+      right: 72mm;
+      height: 2px;
+      background: #1e3a8a;
       z-index: 10;
     }
 
-    /* ─── Corner ornaments ─── */
-    .corner {
+    /* ─── Corner Diagonal Ribbons ─── */
+    .ribbon-tl {
       position: absolute;
-      width: 18mm;
-      height: 18mm;
-      z-index: 11;
+      top: 0;
+      left: 0;
+      width: 68mm;
+      height: 62mm;
+      z-index: 12;
+      pointer-events: none;
     }
-    .corner svg { width: 100%; height: 100%; }
-    .corner-tl { top: 8mm; left: 8mm; }
-    .corner-tr { top: 8mm; right: 8mm; transform: scaleX(-1); }
-    .corner-bl { bottom: 8mm; left: 8mm; transform: scaleY(-1); }
-    .corner-br { bottom: 8mm; right: 8mm; transform: scale(-1); }
+    .ribbon-br {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 68mm;
+      height: 62mm;
+      z-index: 12;
+      pointer-events: none;
+    }
 
     /* ─── Background watermark crest ─── */
     .watermark {
@@ -294,27 +333,21 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       z-index: 1;
       pointer-events: none;
     }
+    .watermark-img {
+      width: 122mm;
+      height: 122mm;
+      object-fit: contain;
+      opacity: 0.055;
+      user-select: none;
+    }
     .watermark-text {
       font-family: 'Playfair Display', serif;
       font-size: 110px;
       font-weight: 900;
-      color: rgba(6, 78, 59, 0.025);
+      color: rgba(0, 128, 0, 0.04);
       letter-spacing: 0.08em;
       white-space: nowrap;
-      transform: rotate(-25deg);
       user-select: none;
-    }
-
-    /* ─── Left accent strip ─── */
-    .left-strip {
-      position: absolute;
-      left: 14mm;
-      top: 14mm;
-      bottom: 14mm;
-      width: 6mm;
-      background: linear-gradient(to bottom, #064e3b 0%, #10b981 50%, #064e3b 100%);
-      border-radius: 3px;
-      z-index: 2;
     }
 
     /* ─── Main content ─── */
@@ -324,8 +357,7 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       display: flex;
       flex-direction: column;
       height: 100%;
-      padding: 23mm 36mm 23mm 32mm;
-      margin-left: 10mm;
+      padding: 6mm 24mm 15mm 24mm;
     }
 
     /* ─── Header ─── */
@@ -335,276 +367,216 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       flex-direction: column;
       align-items: center;
       text-align: center;
-      margin-bottom: 4mm;
+      margin-top: 3rem;
     }
 
-    /* Logo row: AEF logo | separator | NBTE logo | separator | TVET logo */
     .logo-row {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 2.5mm;
+      background: #ffffff;
+      padding: 0 10px;
+      margin-bottom: 2mm;
+      z-index: 15;
     }
     .org-logo {
-      height: 58px;
+      height: 54px;
       max-width: 64px;
       object-fit: contain;
     }
     .logo-sep {
       width: 1px;
-      height: 46px;
-      background: #a7f3d0;
-      margin: 0 12px;
-    }
-    .partner-logo {
-      height: 42px;
-      width: 42px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .partner-logo svg {
-      height: 42px;
-      width: 42px;
+      height: 36px;
+      background: #d1d5db;
+      margin: 0 10px;
     }
 
-    /* Org name + tagline (centered below logos) */
-    .org-info {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
     .org-name {
       font-family: 'Playfair Display', serif;
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 700;
-      color: #064e3b;
-      letter-spacing: 0.05em;
-      line-height: 1.15;
-    }
-    .org-tagline {
-      font-size: 8.5px;
-      color: #4b5563;
-      letter-spacing: 0.05em;
-      margin-top: 2px;
-      font-weight: 600;
+      color: #0a0a0a;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.2;
     }
 
-    /* Certificate number (bottom-right of header) */
-    .cert-number-badge {
-      position: absolute;
-      bottom: 0;
-      right: 0;
-      display: flex;
-      align-items: center;
-    }
-    .cert-number-value {
-      font-family: 'Inter', monospace;
-      font-size: 10.5px;
-      font-weight: 800;
-      color: #064e3b;
-      letter-spacing: 0.05em;
-    }
-
-    /* Divider */
-    .divider {
-      width: 100%;
-      height: 1.2px;
-      background: linear-gradient(to right, #064e3b, #10b981, #064e3b);
-      margin-bottom: 0;
-    }
-
-    /* ─── Body wrapper: vertically centers all main content ─── */
+    /* ─── Body wrapper ─── */
     .body {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 3mm;
+      align-items: center;
+      text-align: center;
+      gap: 2.5mm;
     }
 
-    /* Title block */
-    .title-block {
-      text-align: center;
-      margin-bottom: 1mm;
-    }
-    .cert-title {
+    .cert-main-heading {
       font-family: 'Playfair Display', serif;
-      font-size: 24px;
+      font-size: 50px;
       font-weight: 700;
-      color: #064e3b;
+      color: #0a0a0a;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .cert-sub-heading {
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #008000;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      margin-top: 1.5mm;
+    }
+
+    .presented-to {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #111827;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      line-height: 1.15;
+      margin-top: 3.5mm;
     }
 
-    /* Recipient */
-    .recipient-block {
-      text-align: center;
-    }
-    .presented-to {
-      font-family: 'Playfair Display', serif;
-      font-size: 12px;
-      font-style: italic;
-      color: #374151;
-      margin-bottom: 1.5mm;
-      font-weight: 500;
-    }
     .recipient-name {
-      font-family: 'Playfair Display', serif;
-      font-size: 34px;
-      font-weight: 700;
-      font-style: italic;
-      color: #064e3b;
-      border-bottom: 1.5px solid #10b981;
-      display: inline-block;
-      padding: 0 14mm 1.5mm;
-      line-height: 1.15;
+      font-family: 'Great Vibes', 'Playfair Display', cursive;
+      font-size: 52px;
+      font-weight: 400;
+      color: #0a0a0a;
+      line-height: 1.1;
+      margin-top: 1mm;
     }
 
-    /* Award text */
+    .flourish-divider {
+      width: 112mm;
+      height: 18px;
+      margin: 0.5mm auto 1.5mm;
+    }
+
     .award-text {
-      text-align: center;
-      font-size: 10.5px;
-      color: #374151;
+      font-family: 'Inter', sans-serif;
+      font-size: 18px;
+      color: #1f2937;
       line-height: 1.65;
-      max-width: 195mm;
+      max-width: 185mm;
       margin: 0 auto;
     }
-    .award-intro {
-      font-family: 'Playfair Display', serif;
-      font-size: 11.5px;
-      font-style: italic;
-      color: #374151;
-      margin-bottom: 1.5mm;
-    }
-    .award-program {
-      font-family: 'Playfair Display', serif;
-      font-size: 14px;
-      font-weight: 700;
-      color: #064e3b;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 1mm;
-    }
-    .award-skill {
-      font-size: 10.5px;
+    .award-text strong {
+      color: #0a0a0a;
       font-weight: 600;
-      color: #111827;
-      margin-bottom: 1mm;
-    }
-    .award-location {
-      font-family: 'Playfair Display', serif;
-      font-size: 11px;
-      font-style: italic;
-      color: #374151;
     }
 
-    /* ─── Bottom row: Verification ID (Left), QR (Center), Signatory (Right) ─── */
+    /* ─── Bottom row: Signatory (Left), QR & Meta (Center), Date (Right) ─── */
     .bottom-row {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
-      align-items: flex-end;
+      align-items: start;
       gap: 6mm;
-      padding-top: 3mm;
+      padding: 2mm 6mm 0 6mm;
+      margin-bottom: 6mm;
     }
 
-    /* Bottom Left: Date of Issue & Verification */
-    .cert-meta-block {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-self: start;
-      width: 56mm;
+    .signatory-block {
       text-align: center;
+      justify-self: start;
+      width: 54mm;
     }
-    .cert-meta-date {
-      font-family: 'Inter', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      color: #111827;
-      margin-bottom: 1.5mm;
+    .signature-wrap {
+      height: calc(14px * 1.2 + 2mm);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: visible;
     }
-    .cert-meta-line {
+    .signature-scribble {
+      width: 38mm;
+      height: 14mm;
+      margin-bottom: -2px;
+      pointer-events: none;
+    }
+    .signature-line {
       width: 100%;
-      border-top: 1.2px solid #064e3b;
-      margin-bottom: 1.5mm;
+      border-top: 1.4px solid #111827;
+      margin-bottom: 2mm;
     }
-    .cert-meta-label {
-      font-family: 'Playfair Display', serif;
-      font-size: 10px;
-      font-style: italic;
-      color: #374151;
+    .signatory-name {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0a0a0a;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
     }
-    .cert-meta-sub {
-      font-size: 7px;
-      color: #6b7280;
-      margin-top: 2px;
+    .signatory-title {
+      font-size: 12px;
+      color: #4b5563;
+      margin-top: 1.5px;
       font-weight: 500;
     }
-    .cert-meta-sub .mono {
-      font-family: 'Inter', monospace;
-      font-weight: 600;
-      color: #064e3b;
-    }
 
-    /* Bottom Center: QR Code */
     .qr-block {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      flex-shrink: 0;
+      align-self: end;
     }
     .qr-code {
-      width: 21mm;
-      height: 21mm;
-      border: 1px solid #d1fae5;
-      border-radius: 4px;
-      padding: 1.2mm;
+      width: 22mm;
+      height: 22mm;
       background: #ffffff;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    .qr-label {
-      font-size: 6.5px;
-      color: #9ca3af;
-      text-align: center;
+    .cert-meta-caption {
+      font-family: 'Inter', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: #374151;
       margin-top: 1.5mm;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-weight: 600;
-    }
-    .verify-code {
-      font-size: 6px;
-      color: #064e3b;
-      margin-top: 0.5mm;
-      text-align: center;
-      font-weight: 600;
+      letter-spacing: 0.03em;
     }
 
-    /* Bottom Right: Signatory */
-    .signatory-block {
-      text-align: right;
-      padding: 0 0 0 4mm;
+    .date-block {
+      text-align: center;
+      justify-self: end;
+      width: 54mm;
     }
-    .signature-line {
-      width: 52mm;
-      border-top: 1.2px solid #374151;
-      margin: 0 0 2mm auto;
-    }
-    .signatory-name {
-      font-family: 'Playfair Display', serif;
-      font-size: 11px;
-      font-weight: 700;
-      color: #111827;
+    .date-value {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0a0a0a;
+      letter-spacing: 0.03em;
       line-height: 1.2;
+      margin-bottom: 2mm;
     }
-    .signatory-title {
-      font-size: 8px;
-      color: #6b7280;
-      margin-top: 1px;
+    .date-line {
+      width: 100%;
+      border-top: 1.4px solid #111827;
+      margin-bottom: 2mm;
+    }
+    .date-label {
+      font-size: 12px;
+      color: #4b5563;
       font-weight: 500;
+    }
+
+    /* ─── Page 2 Border & Safe Content Padding ─── */
+    .page2-border {
+      position: absolute;
+      inset: 10mm;
+      border-top: 2px solid #008000;
+      border-left: 2px solid #008000;
+      border-right: 2px solid #1e3a8a;
+      border-bottom: 2px solid #1e3a8a;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .content-page2 {
+      padding: 16mm 18mm 15mm 18mm;
     }
 
     /* ─── Page 2: Completed Units Transcript ─── */
@@ -778,78 +750,69 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
 <body>
   <!-- ════════════════════ PAGE 1: CERTIFICATE ════════════════════ -->
   <div class="page">
-    ${pageDecorHtml}
+    ${page1DecorHtml}
 
     <!-- Main content -->
     <div class="content">
 
-      <!-- Header: Logos | Org Name | Cert Number Badge -->
+      <!-- Header: Centered Crest Logo + Org Name -->
       <div class="header">
-
-        <!-- Centered: AEF logo + partner/accreditation logos -->
         <div class="logo-row">
           ${logosHtml}
         </div>
-
-        <!-- Center: Org name + tagline -->
-        <div class="org-info">
-          <div class="org-name">${issuingOrganization}</div>
-          <div class="org-tagline">${resolvedTagline}</div>
-        </div>
-
-        <!-- Right: Certificate number -->
-        <div class="cert-number-badge">
-          <div class="cert-number-value">${certificateNumber}</div>
-        </div>
-
+        <div class="org-name">${issuingOrganization}.</div>
       </div>
 
-      <!-- Body: vertically centered between header and bottom row -->
+      <!-- Body: Canva Hierarchy -->
       <div class="body">
-
-        <!-- Title -->
-        <div class="title-block">
-          <div class="cert-title">${resolvedTitle}</div>
+        <div>
+          <div class="cert-main-heading">CERTIFICATE</div>
+          <div class="cert-sub-heading">${resolvedSubtitle}</div>
         </div>
 
-        <!-- Recipient -->
-        <div class="recipient-block">
-          <div class="presented-to">This is to certify that</div>
+        <div class="presented-to">This certificate is presented to</div>
+
+        <div>
           <div class="recipient-name">${recipientName}</div>
+          <svg class="flourish-divider" viewBox="0 0 420 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="10" y1="14" x2="145" y2="14" stroke="#008000" stroke-width="1.3"/>
+            <line x1="275" y1="14" x2="410" y2="14" stroke="#008000" stroke-width="1.3"/>
+            <path d="M145 14 C162 4, 178 24, 195 14 C202 10, 206 6, 210 6 C214 6, 218 10, 225 14 C242 24, 258 4, 275 14" stroke="#008000" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <path d="M180 14 C188 22, 198 22, 210 14 C222 22, 232 22, 240 14" stroke="#008000" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+            <circle cx="210" cy="14" r="2.5" fill="#008000"/>
+          </svg>
         </div>
 
-        <!-- Award text -->
         <div class="award-text">
-          <div class="award-intro">${preset.awardIntro}</div>
-          <div class="award-program">${programTitle}</div>
-          <div class="award-skill">${skillAreaName} &nbsp;·&nbsp; ${cohortName}</div>
-          <div class="award-location">at the ${centreName}${centreState ? `, ${centreState}` : ""}.</div>
+          Congratulations! You have ${preset.awardIntro === "has actively participated in the" ? "actively participated in the" : "successfully completed the"}
+          <strong>${skillAreaName}</strong> Training Course
         </div>
-
       </div>
 
-      <!-- Bottom row -->
+      <!-- Bottom row: Signatory (Left) | QR & Cert # (Center) | Date (Right) -->
       <div class="bottom-row">
-
-        <!-- Bottom Left: Date of Issue -->
-        <div class="cert-meta-block">
-          <div class="cert-meta-date">${issueDate}</div>
-          <div class="cert-meta-line"></div>
-          <div class="cert-meta-label">Date of Issue</div>
+        <div class="signatory-block">
+          <div class="signature-wrap">
+            <svg class="signature-scribble" viewBox="0 0 180 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M14 48 C18 22, 34 10, 38 24 C42 36, 22 46, 20 42 C18 36, 48 14, 56 26 C62 36, 44 48, 48 44 C54 38, 68 20, 74 28 C78 34, 66 44, 72 44 C78 44, 92 22, 98 30 C102 36, 92 44, 98 42 C106 38, 118 24, 126 32 C132 38, 120 44, 128 42 C136 40, 150 28, 166 34" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M28 52 C62 46, 112 42, 162 45" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/>
+            </svg>
+          </div>
+          <div class="signature-line"></div>
+          <div class="signatory-name">${signatoryName}</div>
+          <div class="signatory-title">${signatoryTitle || "Managing Director"}</div>
         </div>
 
-        <!-- Bottom Center: QR Code -->
         <div class="qr-block">
           <img class="qr-code" src="${qrCodeDataUrl}" alt="Verification QR Code" />
+          <div class="cert-meta-caption">${certificateNumber}</div>
         </div>
 
-        <!-- Bottom Right: Signatory -->
-        <div class="signatory-block">
-          <div class="signature-line"></div>
-          <div class="signatory-name">${signatoryTitle || "Director"}</div>
-          <div class="signatory-title">${issuingOrganization}</div>
+        <div class="date-block">
+          <div class="date-value">${issueDate}</div>
+          <div class="date-line"></div>
+          <div class="date-label">Date of Issue</div>
         </div>
-
       </div>
     </div>
 
@@ -859,9 +822,9 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
     resolvedIncludeUnitsPage
       ? `<!-- ════════════════════ PAGE 2: COMPLETED UNITS ════════════════════ -->
   <div class="page">
-    ${pageDecorHtml}
+    ${page2DecorHtml}
 
-    <div class="content">
+    <div class="content content-page2">
       <div class="transcript-header">
         <div>
           <div class="transcript-kicker">Official Training Record</div>
@@ -920,7 +883,7 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
                     <td>${unit.title}</td>
                     <td class="center">${unit.hours != null ? `${unit.hours} hrs` : "—"}</td>
                     <td class="center"><span class="unit-status">${unit.status || "Completed"}</span></td>
-                  </tr>`
+                  </tr>`,
                     )
                     .join("")}
                 </tbody>

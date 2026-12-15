@@ -15,10 +15,10 @@ const app: Application = express();
 // Swagger Documentation UI
 setupSwagger(app);
 
-console.log(
-  "cors>>",
-  ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
-);
+// console.log(
+//   "cors>>",
+//   ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
+// );
 
 // Middlewares
 app.use(

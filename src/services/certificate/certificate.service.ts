@@ -227,7 +227,7 @@ export class CertificateService {
    */
   public static async verifyPublicCertificate(verificationCode: string) {
     const cert = await Certificate.findOne({ verificationCode })
-      .populate('beneficiaryId', 'firstName lastName gender beneficiaryCode')
+      .populate('beneficiaryId', 'firstName lastName gender beneficiaryCode profilePhotoUrl')
       .populate('programId',     'title code organizerName deliveryRole')
       .populate('skillAreaId',   'name code category certificationType')
       .populate('centreId',      'name centreCode state lga')

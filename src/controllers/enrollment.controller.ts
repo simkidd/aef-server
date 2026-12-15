@@ -8,6 +8,7 @@ import { AuthenticatedRequest } from '../middlewares/auth.middleware.js';
 import { AuditService } from '../services/audit/audit.service.js';
 import { NotificationService } from '../services/notification/notification.service.js';
 import { BiometricService } from '../services/biometrics/biometric.service.js';
+import { uploadToCloudinary } from '../config/cloudinary.js';
 import { asyncHandler, sendSuccess, AppError, paginate } from '../utils/index.js';
 
 export class EnrollmentController {
@@ -287,5 +288,36 @@ export class EnrollmentController {
       active: activeEnrollment,
       history: allHistory,
     });
+  });
+
+  // Admin: Upload passport photograph onto a beneficiary/trainee record
+  public static uploadTraineePassport = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+    const { beneficiaryId } = req.params;
+    if (!req.file) {
+      throw new AppError('Please select a passport photograph to upload.', 400);
+    }
+
+    const profile = await BeneficiaryProfile.findById(beneficiaryId);
+    if (!profile) {
+      throw new AppError('Trainee profile not found.', 404);
+    }
+
+    const uploadResult = await uploadToCloudinary(req.file, {
+      folder: 'adele-foundation/passports',
+    });
+
+    const photoUrl = uploadResult.secure_url;
+    profile.profilePhotoUrl = photoUrl;
+    await profile.save();
+
+    await AuditService.log({
+      req,
+      action: 'TRAINEE_PASSPORT_UPDATED',
+      entityType: 'BeneficiaryProfile',
+      entityId: profile._id.toString(),
+      reason: `Admin uploaded passport photograph for ${profile.firstName} ${profile.lastName}`,
+    });
+
+    sendSuccess(res, { profilePhotoUrl: photoUrl, profile }, 'Trainee passport photograph updated');
   });
 }
