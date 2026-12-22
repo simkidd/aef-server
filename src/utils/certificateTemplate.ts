@@ -20,10 +20,14 @@ export interface CertificateLogoItem {
   dataUrl: string;
 }
 
+export type CertificatePageSelection = "both" | "certificate" | "units";
+
 export interface CertificateTemplateData {
   templateKey?: CertificateTemplateKey;
   certificateTitle?: string;
   tagline?: string;
+  trainingDuration?: string;
+  pageSelection?: CertificatePageSelection;
   includeUnitsPage?: boolean;
   extraLogos?: CertificateLogoItem[];
   certificateNumber: string;
@@ -47,6 +51,7 @@ export interface CertificateTemplateData {
   qrCodeDataUrl: string; // base64 PNG data URL
   verificationUrl: string;
   logoDataUrl?: string; // base64 PNG data URL of organization logo
+  signatureDataUrl?: string; // base64 PNG data URL of signatory signature
 }
 
 interface TemplatePreset {
@@ -112,6 +117,8 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
     templateKey = "aef-nbte-tvet",
     certificateTitle,
     tagline,
+    trainingDuration,
+    pageSelection,
     includeUnitsPage: includeUnitsPageOverride,
     extraLogos = [],
     certificateNumber,
@@ -133,6 +140,7 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
     issuingOrganization,
     qrCodeDataUrl,
     logoDataUrl = getLogoBase64(),
+    signatureDataUrl,
   } = data;
 
   const preset =
@@ -141,10 +149,24 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
   const resolvedSubtitle =
     resolvedTitle.replace(/^certificate\s+/i, "").trim() || "OF COMPLETION";
   const resolvedTagline = tagline || preset.defaultTagline;
-  const resolvedIncludeUnitsPage =
+  const defaultIncludeUnitsPage =
     includeUnitsPageOverride ?? preset.includeUnitsPage;
 
+  const includeCertificatePage = pageSelection === "units" ? false : true;
+  const resolvedIncludeUnitsPage =
+    pageSelection === "certificate"
+      ? false
+      : pageSelection === "units" || pageSelection === "both"
+        ? true
+        : defaultIncludeUnitsPage;
+
+  const normalizedDuration = trainingDuration?.trim()
+    ? `${trainingDuration.trim()} `
+    : "";
+
   const resolvedLogoDataUrl = logoDataUrl || getLogoBase64();
+  const resolvedSignatureDataUrl =
+    signatureDataUrl || getAssetBase64("signature.png");
   const logos: CertificateLogoItem[] = [];
   if (resolvedLogoDataUrl) {
     logos.push({ name: "Adele Foundation Logo", dataUrl: resolvedLogoDataUrl });
@@ -497,6 +519,15 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       margin-bottom: -2px;
       pointer-events: none;
     }
+    .signature-img {
+      max-width: 44mm;
+      max-height: 15mm;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      pointer-events: none;
+      margin-bottom: -1mm;
+    }
     .signature-line {
       width: 100%;
       border-top: 1.4px solid #111827;
@@ -748,7 +779,9 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
   </style>
 </head>
 <body>
-  <!-- ════════════════════ PAGE 1: CERTIFICATE ════════════════════ -->
+  ${
+    includeCertificatePage
+      ? `<!-- ════════════════════ PAGE 1: CERTIFICATE ════════════════════ -->
   <div class="page">
     ${page1DecorHtml}
 
@@ -785,7 +818,7 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
 
         <div class="award-text">
           Congratulations! You have ${preset.awardIntro === "has actively participated in the" ? "actively participated in the" : "successfully completed the"}
-          <strong>${skillAreaName}</strong> Training Course
+          ${normalizedDuration}<strong>${skillAreaName}</strong> Training Course
         </div>
       </div>
 
@@ -793,10 +826,14 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       <div class="bottom-row">
         <div class="signatory-block">
           <div class="signature-wrap">
-            <svg class="signature-scribble" viewBox="0 0 180 65" fill="none" xmlns="http://www.w3.org/2000/svg">
+            ${
+              resolvedSignatureDataUrl
+                ? `<img class="signature-img" src="${resolvedSignatureDataUrl}" alt="Authorized Signature" />`
+                : `<svg class="signature-scribble" viewBox="0 0 180 65" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M14 48 C18 22, 34 10, 38 24 C42 36, 22 46, 20 42 C18 36, 48 14, 56 26 C62 36, 44 48, 48 44 C54 38, 68 20, 74 28 C78 34, 66 44, 72 44 C78 44, 92 22, 98 30 C102 36, 92 44, 98 42 C106 38, 118 24, 126 32 C132 38, 120 44, 128 42 C136 40, 150 28, 166 34" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M28 52 C62 46, 112 42, 162 45" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/>
-            </svg>
+            </svg>`
+            }
           </div>
           <div class="signature-line"></div>
           <div class="signatory-name">${signatoryName}</div>
@@ -816,7 +853,9 @@ export function buildCertificateHtml(data: CertificateTemplateData): string {
       </div>
     </div>
 
-  </div>
+  </div>`
+      : ""
+  }
 
   ${
     resolvedIncludeUnitsPage

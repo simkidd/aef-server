@@ -4,12 +4,17 @@ import { renderOtpEmail, OtpEmailProps } from './otp.template.js';
 import { renderWelcomeEmail, WelcomeEmailProps } from './welcome.template.js';
 import { renderApplicationStatusEmail, ApplicationStatusEmailProps } from './application-status.template.js';
 import { renderCertificateEmail, CertificateEmailProps } from './certificate.template.js';
+import {
+  renderPastTraineeCredentialsEmail,
+  PastTraineeCredentialsEmailProps,
+} from './past-trainee-credentials.template.js';
 
 export * from './base.template.js';
 export * from './otp.template.js';
 export * from './welcome.template.js';
 export * from './application-status.template.js';
 export * from './certificate.template.js';
+export * from './past-trainee-credentials.template.js';
 
 /**
  * Helper to dispatch an OTP verification email using Brevo
@@ -75,5 +80,23 @@ export async function sendCertificateEmail(
       `Your Certificate: ${certProps.skillAreaName} - Adele Empowerment Foundation`,
     htmlContent,
     attachments: options?.attachments,
+  });
+}
+
+/**
+ * Helper to dispatch Past Trainee Certificate Portal login credentials using Brevo
+ */
+export async function sendPastTraineeCredentialsEmail(
+  to: string,
+  props: PastTraineeCredentialsEmailProps,
+  options?: { subject?: string }
+): Promise<boolean> {
+  const htmlContent = renderPastTraineeCredentialsEmail(props);
+  return sendEmail({
+    to,
+    subject:
+      options?.subject?.trim() ||
+      `Your Certificate Portal Login Credentials - Adele Empowerment Foundation`,
+    htmlContent,
   });
 }

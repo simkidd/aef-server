@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "seed": "tsx src/seeds/seed.ts",
+    "seed:superadmin": "tsx src/seeds/superadmin.seed.ts",
     "seed:trainee-cert": "tsx src/scripts/seedTraineeCert.ts",
     "create:admin": "tsx src/scripts/createSuperAdmin.ts"
   },

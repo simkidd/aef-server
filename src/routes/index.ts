@@ -15,6 +15,7 @@ import { reportRoutes } from './report.routes.js';
 import { adminRoutes } from './admin.routes.js';
 import { galleryRoutes } from './gallery.routes.js';
 import { importRoutes } from './import.routes.js';
+import { pastTraineeRoutes } from './past-trainee.routes.js';
 
 const apiRouter = Router();
 
@@ -34,5 +35,6 @@ apiRouter.use('/reports', reportRoutes);
 apiRouter.use('/admin', adminRoutes);
 apiRouter.use('/gallery', galleryRoutes);
 apiRouter.use('/admin/import', importRoutes);
+apiRouter.use('/past-trainees', pastTraineeRoutes);
 
 export { apiRouter };

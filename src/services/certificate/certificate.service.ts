@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import puppeteer from 'puppeteer';
 import QRCode from 'qrcode';
 import { Certificate } from '../../models/certificate.model.js';
+import { PastTraineeCertificate } from '../../models/pastTraineeCertificate.model.js';
 import { Enrollment } from '../../models/enrollment.model.js';
 import { EnrollmentStatus } from '../../constants/enums.js';
 import { cloudinary } from '../../config/cloudinary.js';
@@ -233,7 +234,45 @@ export class CertificateService {
       .populate('centreId',      'name centreCode state lga')
       .lean();
 
-    if (!cert) return null;
-    return cert;
+    if (cert) return cert;
+
+    const pastCert = await PastTraineeCertificate.findOne({ verificationCode }).lean();
+    if (!pastCert) return null;
+
+    const nameParts = pastCert.fullName.trim().split(/\s+/);
+    const firstName = nameParts[0] || pastCert.fullName;
+    const lastName = nameParts.slice(1).join(' ');
+
+    return {
+      _id: pastCert._id,
+      certificateNumber: pastCert.certificateNumber,
+      verificationCode: pastCert.verificationCode,
+      templateKey: pastCert.templateKey,
+      certificateTitle: pastCert.certificateTitle,
+      issueDate: pastCert.issueDate,
+      grade: pastCert.grade,
+      status: pastCert.isActive ? 'Issued' : 'Suspended',
+      issuingOrganization: pastCert.issuingOrganization,
+      authorizedSignatory: {
+        name: pastCert.signatoryName,
+        title: pastCert.signatoryTitle,
+      },
+      beneficiaryId: {
+        firstName,
+        lastName,
+        beneficiaryCode: pastCert.certificateNumber,
+      },
+      programId: {
+        title: pastCert.programTitle,
+        organizerName: pastCert.issuingOrganization,
+      },
+      skillAreaId: {
+        name: pastCert.skillAreaName,
+      },
+      centreId: {
+        name: pastCert.centreName,
+        state: pastCert.centreState,
+      },
+    };
   }
 }

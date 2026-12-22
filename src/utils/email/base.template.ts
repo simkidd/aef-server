@@ -4,7 +4,12 @@ export interface BaseEmailProps {
   content: string;
 }
 
-export function renderBaseEmail({ title, preheader, content }: BaseEmailProps): string {
+export function renderBaseEmail({
+  title,
+  preheader,
+  content,
+}: BaseEmailProps): string {
+  const logoUrl = process.env.EMAIL_LOGO_URL || "__AEF_EMAIL_LOGO_URL__";
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -41,17 +46,19 @@ export function renderBaseEmail({ title, preheader, content }: BaseEmailProps): 
       text-align: center;
       color: #ffffff;
     }
-    .header-logo {
+    .header-logo-wrap {
       display: inline-block;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 6px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .header-logo-img {
+      display: block;
       width: 48px;
       height: 48px;
-      line-height: 48px;
-      background: rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
-      font-size: 24px;
-      font-weight: 800;
-      color: #ffffff;
-      margin-bottom: 12px;
+      object-fit: contain;
     }
     .header-title {
       margin: 0;
@@ -108,12 +115,14 @@ export function renderBaseEmail({ title, preheader, content }: BaseEmailProps): 
   </style>
 </head>
 <body>
-  ${preheader ? `<div style="display:none;font-size:1px;color:#f8fafc;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">${preheader}</div>` : ''}
+  ${preheader ? `<div style="display:none;font-size:1px;color:#f8fafc;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">${preheader}</div>` : ""}
   <div class="wrapper">
     <table class="container" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td class="header">
-          <div class="header-logo">A</div>
+          <div class="header-logo-wrap">
+            <img src="${logoUrl}" alt="Adele Empowerment Foundation" class="header-logo-img" />
+          </div>
           <h1 class="header-title">Adele Empowerment Foundation</h1>
           <p class="header-tagline">Building Skills • Transforming Communities • Empowering Lives</p>
         </td>
@@ -126,11 +135,11 @@ export function renderBaseEmail({ title, preheader, content }: BaseEmailProps): 
       <tr>
         <td class="footer">
           <p style="margin: 0 0 8px 0;"><strong>Adele Empowerment Foundation</strong></p>
-          <p style="margin: 0 0 12px 0;">Plot 104, Adele Empowerment Crescent, Central Business District, Lagos, Nigeria</p>
+          <p style="margin: 0 0 12px 0;">4b Onne Road, Port Harcourt, Rivers State, Nigeria</p>
           <div class="footer-links">
-            <a href="https://adelefoundation.org">Website</a> •
-            <a href="mailto:support@adelefoundation.org">Support</a> •
-            <a href="https://adelefoundation.org/privacy">Privacy Policy</a>
+            <a href="https://aefng.com">Website</a> &bull;
+            <a href="mailto:support@aefng.com">Support</a> &bull;
+            <a href="https://aefng.com/privacy">Privacy Policy</a>
           </div>
           <p style="margin: 12px 0 0 0; font-size: 11px; color: #94a3b8;">© ${new Date().getFullYear()} Adele Empowerment Foundation. All rights reserved.</p>
         </td>
