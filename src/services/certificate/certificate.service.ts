@@ -249,6 +249,7 @@ export class CertificateService {
       verificationCode: pastCert.verificationCode,
       templateKey: pastCert.templateKey,
       certificateTitle: pastCert.certificateTitle,
+      trainingDuration: pastCert.trainingDuration,
       issueDate: pastCert.issueDate,
       grade: pastCert.grade,
       status: pastCert.isActive ? 'Issued' : 'Suspended',
