@@ -1,69 +1,5 @@
-import fs from "fs";
-import path from "path";
 import { ENV } from "../config/env.js";
-import { cloudinary } from "../config/cloudinary.js";
 import { logger } from "./logger.js";
-
-let cachedEmailLogoUrl: string | null = null;
-
-async function getEmailLogoUrl(): Promise<string> {
-  if (process.env.EMAIL_LOGO_URL) {
-    return process.env.EMAIL_LOGO_URL.trim();
-  }
-  if (cachedEmailLogoUrl) {
-    return cachedEmailLogoUrl;
-  }
-
-  const clientUrl = (process.env.CLIENT_URL || "http://localhost:3000").replace(
-    /\/+$/,
-    "",
-  );
-  const fallbackUrl = `${clientUrl}/logos/adele-logo.png`;
-
-  if (
-    !ENV.CLOUDINARY_CLOUD_NAME ||
-    !ENV.CLOUDINARY_API_KEY ||
-    !ENV.CLOUDINARY_API_SECRET
-  ) {
-    return fallbackUrl;
-  }
-
-  const logoPath = [
-    path.resolve(process.cwd(), "assets/adele-logo.png"),
-    path.resolve(__dirname, "../../assets/adele-logo.png"),
-    path.resolve(process.cwd(), "../client/public/logos/adele-logo.png"),
-  ].find((p) => fs.existsSync(p));
-
-  if (!logoPath) {
-    return fallbackUrl;
-  }
-
-  try {
-    const result = await cloudinary.uploader.upload(logoPath, {
-      folder: "adele-foundation/branding",
-      public_id: "adele-logo-email",
-      overwrite: false,
-      resource_type: "image",
-      transformation: [
-        {
-          width: 120,
-          height: 120,
-          crop: "limit",
-          quality: "auto:good",
-          fetch_format: "png",
-        },
-      ],
-    });
-    if (result?.secure_url) {
-      cachedEmailLogoUrl = result.secure_url;
-      return cachedEmailLogoUrl;
-    }
-  } catch (err: any) {
-    logger.warn(`Failed to resolve Cloudinary email logo URL: ${err.message}`);
-  }
-
-  return fallbackUrl;
-}
 
 export interface EmailAttachment {
   name: string;
@@ -92,12 +28,6 @@ export async function sendEmail(payload: EmailPayload): Promise<boolean> {
   }
 
   try {
-    let resolvedHtml = htmlContent;
-    if (resolvedHtml.includes("__AEF_EMAIL_LOGO_URL__")) {
-      const logoUrl = await getEmailLogoUrl();
-      resolvedHtml = resolvedHtml.replace(/__AEF_EMAIL_LOGO_URL__/g, logoUrl);
-    }
-
     const body: Record<string, unknown> = {
       sender: {
         name: fromName || ENV.BREVO_FROM_NAME,
@@ -105,7 +35,7 @@ export async function sendEmail(payload: EmailPayload): Promise<boolean> {
       },
       to: [{ email: to }],
       subject,
-      htmlContent: resolvedHtml,
+      htmlContent,
     };
 
     if (attachments && attachments.length > 0) {

@@ -2,7 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.renderBaseEmail = renderBaseEmail;
 function renderBaseEmail({ title, preheader, content, }) {
-    const logoUrl = process.env.EMAIL_LOGO_URL || "__AEF_EMAIL_LOGO_URL__";
+    const clientUrl = (process.env.CLIENT_URL || "http://localhost:3000").replace(/\/+$/, "");
+    const logoUrl = process.env.EMAIL_LOGO_URL || "";
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -128,8 +129,7 @@ function renderBaseEmail({ title, preheader, content, }) {
       <tr>
         <td class="footer">
           <p style="margin: 0 0 8px 0;"><strong>Adele Empowerment Foundation</strong></p>
-          <p style="margin: 0 0 12px 0;">4b Onne Road, Port Harcourt, Rivers State, Nigeria</p>
-          <div class="footer-links">
+         <div class="footer-links">
             <a href="https://aefng.com">Website</a> &bull;
             <a href="mailto:support@aefng.com">Support</a> &bull;
             <a href="https://aefng.com/privacy">Privacy Policy</a>
