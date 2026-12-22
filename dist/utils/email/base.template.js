@@ -113,8 +113,8 @@ function renderBaseEmail({ title, preheader, content, }) {
     <table class="container" cellpadding="0" cellspacing="0" width="100%">
       <tr>
         <td class="header">
-          <div class="header-logo-wrap">
-            <img src="${logoUrl}" alt="Adele Empowerment Foundation" class="header-logo-img" />
+          <div class="header-logo-wrap" style="display:inline-block;background:#ffffff;border-radius:12px;padding:6px;margin-bottom:12px;">
+            <img src="${logoUrl}" alt="Adele Empowerment Foundation" width="48" height="48" style="display:block;width:48px;height:48px;border:0;outline:none;text-decoration:none;" />
           </div>
           <h1 class="header-title">Adele Empowerment Foundation</h1>
           <p class="header-tagline">Building Skills • Transforming Communities • Empowering Lives</p>

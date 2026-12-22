@@ -1,4 +1,4 @@
-import { renderBaseEmail } from './base.template.js';
+import { renderBaseEmail } from "./base.template.js";
 
 export interface PastTraineeCredentialsEmailProps {
   fullName: string;
@@ -29,12 +29,7 @@ export function renderPastTraineeCredentialsEmail({
 
     <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin: 22px 0;">
       <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-        <tr>
-          <td style="padding: 6px 0; color: #64748b;">Portal Link:</td>
-          <td style="padding: 6px 0; font-weight: 600; color: #065f46; text-align: right;">
-            <a href="${portalLoginUrl}" style="color: #065f46; text-decoration: underline;">${portalLoginUrl}</a>
-          </td>
-        </tr>
+       
         <tr>
           <td style="padding: 6px 0; color: #64748b;">Login Email:</td>
           <td style="padding: 6px 0; font-weight: 600; color: #1e293b; text-align: right;">${email}</td>
@@ -43,23 +38,16 @@ export function renderPastTraineeCredentialsEmail({
           <td style="padding: 6px 0; color: #64748b;">Password:</td>
           <td style="padding: 6px 0; font-family: monospace; font-size: 14px; font-weight: 700; color: #0f172a; text-align: right;">${password}</td>
         </tr>
-        <tr>
-          <td style="padding: 6px 0; color: #64748b;">Skill Area:</td>
-          <td style="padding: 6px 0; font-weight: 600; color: #1e293b; text-align: right;">${skillAreaName}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color: #64748b;">Certificate Number:</td>
-          <td style="padding: 6px 0; font-weight: 700; color: #065f46; text-align: right;">${certificateNumber}</td>
-        </tr>
+       
       </table>
     </div>
 
     ${
       customMessage
         ? `<div style="font-size: 14px; line-height: 1.6; color: #334155; background: #ecfdf5; border-left: 3px solid #059669; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px;">
-      ${customMessage.replace(/\n/g, '<br />')}
+      ${customMessage.replace(/\n/g, "<br />")}
     </div>`
-        : ''
+        : ""
     }
 
     <div style="text-align: center; margin: 26px 0;">
