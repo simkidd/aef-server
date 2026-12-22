@@ -8,6 +8,7 @@ const crypto_1 = __importDefault(require("crypto"));
 const puppeteer_1 = __importDefault(require("puppeteer"));
 const qrcode_1 = __importDefault(require("qrcode"));
 const certificate_model_js_1 = require("../../models/certificate.model.js");
+const pastTraineeCertificate_model_js_1 = require("../../models/pastTraineeCertificate.model.js");
 const enrollment_model_js_1 = require("../../models/enrollment.model.js");
 const enums_js_1 = require("../../constants/enums.js");
 const cloudinary_js_1 = require("../../config/cloudinary.js");
@@ -193,14 +194,51 @@ class CertificateService {
      */
     static async verifyPublicCertificate(verificationCode) {
         const cert = await certificate_model_js_1.Certificate.findOne({ verificationCode })
-            .populate('beneficiaryId', 'firstName lastName gender beneficiaryCode')
+            .populate('beneficiaryId', 'firstName lastName gender beneficiaryCode profilePhotoUrl')
             .populate('programId', 'title code organizerName deliveryRole')
             .populate('skillAreaId', 'name code category certificationType')
             .populate('centreId', 'name centreCode state lga')
             .lean();
-        if (!cert)
+        if (cert)
+            return cert;
+        const pastCert = await pastTraineeCertificate_model_js_1.PastTraineeCertificate.findOne({ verificationCode }).lean();
+        if (!pastCert)
             return null;
-        return cert;
+        const nameParts = pastCert.fullName.trim().split(/\s+/);
+        const firstName = nameParts[0] || pastCert.fullName;
+        const lastName = nameParts.slice(1).join(' ');
+        return {
+            _id: pastCert._id,
+            certificateNumber: pastCert.certificateNumber,
+            verificationCode: pastCert.verificationCode,
+            templateKey: pastCert.templateKey,
+            certificateTitle: pastCert.certificateTitle,
+            trainingDuration: pastCert.trainingDuration,
+            issueDate: pastCert.issueDate,
+            grade: pastCert.grade,
+            status: pastCert.isActive ? 'Issued' : 'Suspended',
+            issuingOrganization: pastCert.issuingOrganization,
+            authorizedSignatory: {
+                name: pastCert.signatoryName,
+                title: pastCert.signatoryTitle,
+            },
+            beneficiaryId: {
+                firstName,
+                lastName,
+                beneficiaryCode: pastCert.certificateNumber,
+            },
+            programId: {
+                title: pastCert.programTitle,
+                organizerName: pastCert.issuingOrganization,
+            },
+            skillAreaId: {
+                name: pastCert.skillAreaName,
+            },
+            centreId: {
+                name: pastCert.centreName,
+                state: pastCert.centreState,
+            },
+        };
     }
 }
 exports.CertificateService = CertificateService;

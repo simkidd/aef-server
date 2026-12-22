@@ -18,6 +18,7 @@ const report_routes_js_1 = require("./report.routes.js");
 const admin_routes_js_1 = require("./admin.routes.js");
 const gallery_routes_js_1 = require("./gallery.routes.js");
 const import_routes_js_1 = require("./import.routes.js");
+const past_trainee_routes_js_1 = require("./past-trainee.routes.js");
 const apiRouter = (0, express_1.Router)();
 exports.apiRouter = apiRouter;
 apiRouter.use('/auth', auth_routes_js_1.authRoutes);
@@ -36,4 +37,5 @@ apiRouter.use('/reports', report_routes_js_1.reportRoutes);
 apiRouter.use('/admin', admin_routes_js_1.adminRoutes);
 apiRouter.use('/gallery', gallery_routes_js_1.galleryRoutes);
 apiRouter.use('/admin/import', import_routes_js_1.importRoutes);
+apiRouter.use('/past-trainees', past_trainee_routes_js_1.pastTraineeRoutes);
 //# sourceMappingURL=index.js.map

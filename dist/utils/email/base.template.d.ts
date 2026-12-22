@@ -3,4 +3,4 @@ export interface BaseEmailProps {
     preheader?: string;
     content: string;
 }
-export declare function renderBaseEmail({ title, preheader, content }: BaseEmailProps): string;
+export declare function renderBaseEmail({ title, preheader, content, }: BaseEmailProps): string;

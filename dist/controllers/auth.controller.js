@@ -5,6 +5,7 @@ const user_model_js_1 = require("../models/user.model.js");
 const auth_model_js_1 = require("../models/auth.model.js");
 const beneficiaryProfile_model_js_1 = require("../models/beneficiaryProfile.model.js");
 const role_model_js_1 = require("../models/role.model.js");
+const cloudinary_js_1 = require("../config/cloudinary.js");
 const index_js_1 = require("../utils/index.js");
 class AuthController {
     static generateTokenPair(userId) {
@@ -458,6 +459,35 @@ class AuthController {
         auth.lastPasswordChangeAt = new Date();
         await auth.save();
         return (0, index_js_1.sendSuccess)(res, null, "Password changed successfully");
+    });
+    /**
+     * [PORTAL] Upload passport photograph for the authenticated trainee
+     */
+    static uploadPassportPhoto = (0, index_js_1.asyncHandler)(async (req, res) => {
+        if (!req.user) {
+            throw new index_js_1.AppError("Unauthorized", 401);
+        }
+        if (!req.file) {
+            throw new index_js_1.AppError("Please select a passport photograph to upload.", 400);
+        }
+        const user = await user_model_js_1.User.findById(req.user.userId);
+        if (!user) {
+            throw new index_js_1.AppError("User not found", 404);
+        }
+        const uploadResult = await (0, cloudinary_js_1.uploadToCloudinary)(req.file, {
+            folder: "adele-foundation/passports",
+        });
+        const photoUrl = uploadResult.secure_url;
+        user.avatarUrl = photoUrl;
+        await user.save();
+        let beneficiaryProfile = null;
+        if (user.beneficiaryProfileId) {
+            beneficiaryProfile = await beneficiaryProfile_model_js_1.BeneficiaryProfile.findByIdAndUpdate(user.beneficiaryProfileId, { profilePhotoUrl: photoUrl }, { new: true });
+        }
+        return (0, index_js_1.sendSuccess)(res, {
+            profilePhotoUrl: photoUrl,
+            beneficiaryProfile,
+        }, "Passport photograph uploaded successfully");
     });
 }
 exports.AuthController = AuthController;

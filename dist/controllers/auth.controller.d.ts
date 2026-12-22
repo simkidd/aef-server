@@ -21,4 +21,8 @@ export declare class AuthController {
      * [ADMIN + PORTAL] Change password for authenticated user
      */
     static changePassword: import("express").RequestHandler<import("express-serve-static-core").ParamsDictionary, any, any, import("qs").ParsedQs, Record<string, any>>;
+    /**
+     * [PORTAL] Upload passport photograph for the authenticated trainee
+     */
+    static uploadPassportPhoto: import("express").RequestHandler<import("express-serve-static-core").ParamsDictionary, any, any, import("qs").ParsedQs, Record<string, any>>;
 }

@@ -14,10 +14,13 @@ export interface CertificateLogoItem {
     name: string;
     dataUrl: string;
 }
+export type CertificatePageSelection = "both" | "certificate" | "units";
 export interface CertificateTemplateData {
     templateKey?: CertificateTemplateKey;
     certificateTitle?: string;
     tagline?: string;
+    trainingDuration?: string;
+    pageSelection?: CertificatePageSelection;
     includeUnitsPage?: boolean;
     extraLogos?: CertificateLogoItem[];
     certificateNumber: string;
@@ -41,6 +44,7 @@ export interface CertificateTemplateData {
     qrCodeDataUrl: string;
     verificationUrl: string;
     logoDataUrl?: string;
+    signatureDataUrl?: string;
 }
 /**
  * Resolves the Adele Foundation logo as a base64 Data URI from disk

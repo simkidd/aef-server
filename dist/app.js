@@ -14,7 +14,10 @@ const index_js_2 = require("./utils/index.js");
 const app = (0, express_1.default)();
 // Swagger Documentation UI
 (0, swagger_js_1.setupSwagger)(app);
-console.log("cors>>", env_js_1.ENV.CORS_ORIGIN.split(",").map((o) => o.trim()));
+// console.log(
+//   "cors>>",
+//   ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
+// );
 // Middlewares
 app.use((0, cors_1.default)({
     origin: env_js_1.ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
