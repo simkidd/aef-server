@@ -70,6 +70,11 @@ function buildCertificateHtml(data) {
     const normalizedDuration = trainingDuration?.trim()
         ? `${trainingDuration.trim()} `
         : "";
+    const recipientFontSize = recipientName.trim().length > 26
+        ? "54px"
+        : recipientName.trim().length > 20
+            ? "60px"
+            : "64px";
     const resolvedLogoDataUrl = logoDataUrl || getLogoBase64();
     const resolvedSignatureDataUrl = signatureDataUrl || getAssetBase64("signature.png");
     const logos = [];
@@ -360,7 +365,7 @@ function buildCertificateHtml(data) {
 
     .recipient-name {
       font-family: 'Great Vibes', 'Playfair Display', cursive;
-      font-size: 52px;
+      font-size: ${recipientFontSize};
       font-weight: 400;
       color: #0a0a0a;
       line-height: 1.1;
