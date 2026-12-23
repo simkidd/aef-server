@@ -20,10 +20,22 @@ setupSwagger(app);
 //   ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
 // );
 
+const allowedOrigins = ENV.CORS_ORIGIN.split(",").map((o) => o.trim());
+
 // Middlewares
 app.use(
   cors({
-    origin: ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      if (
+        !ENV.IS_PROD &&
+        /^https?:\/\/([a-z0-9-]+\.)?localhost(:\d+)?$/i.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
   }),
 );

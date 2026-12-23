@@ -24,7 +24,11 @@ export class AuthController {
     return { accessToken, refreshToken };
   }
 
-  public static login = asyncHandler(async (req: Request, res: Response) => {
+  private static async executeLogin(
+    req: Request,
+    res: Response,
+    portalType?: "ADMIN" | "PORTAL",
+  ) {
     const { email, password } = req.body;
     if (!email || !password) {
       throw new AppError("Email and password are required.", 400);
@@ -46,6 +50,20 @@ export class AuthController {
     const isMatch = await auth.comparePassword(password);
     if (!isMatch) {
       throw new AppError("Invalid email or password.", 401);
+    }
+
+    const hasAdminAccess = user.isStaff || user.roles.includes("SUPER_ADMIN");
+    if (portalType === "ADMIN" && !hasAdminAccess) {
+      throw new AppError(
+        "Access denied. Please sign in through the Beneficiary Portal.",
+        403,
+      );
+    }
+    if (portalType === "PORTAL" && !user.isBeneficiary) {
+      throw new AppError(
+        "Access denied. Staff accounts must sign in through the Admin Portal.",
+        403,
+      );
     }
 
     user.lastLoginAt = new Date();
@@ -95,7 +113,27 @@ export class AuthController {
       },
       "Login successful",
     );
+  }
+
+  public static login = asyncHandler(async (req: Request, res: Response) => {
+    const portalType =
+      req.body?.portalType === "ADMIN" || req.body?.portalType === "PORTAL"
+        ? req.body.portalType
+        : undefined;
+    return AuthController.executeLogin(req, res, portalType);
   });
+
+  public static adminLogin = asyncHandler(
+    async (req: Request, res: Response) => {
+      return AuthController.executeLogin(req, res, "ADMIN");
+    },
+  );
+
+  public static portalLogin = asyncHandler(
+    async (req: Request, res: Response) => {
+      return AuthController.executeLogin(req, res, "PORTAL");
+    },
+  );
 
   public static registerBeneficiary = asyncHandler(
     async (req: Request, res: Response) => {
@@ -110,7 +148,10 @@ export class AuthController {
       } = req.body;
 
       if (!email || !password || !firstName || !lastName || !phone || !gender) {
-        throw new AppError("First name, last name, email, phone, gender, and password are required.", 400);
+        throw new AppError(
+          "First name, last name, email, phone, gender, and password are required.",
+          400,
+        );
       }
 
       const existingUser = await User.findOne({ email: email.toLowerCase() });
@@ -371,7 +412,7 @@ export class AuthController {
     // Mark previous active OTPs for this email and purpose as used
     await Otp.updateMany(
       { email: normalizedEmail, purpose, isUsed: false },
-      { isUsed: true }
+      { isUsed: true },
     );
 
     // Save new OTP (expires in 10 minutes)
@@ -386,107 +427,111 @@ export class AuthController {
     // Send email via Brevo
     await sendOtpEmail(normalizedEmail, {
       otp,
-      recipientName: user ? `${user.firstName} ${user.lastName}` : "Valued Member",
+      recipientName: user
+        ? `${user.firstName} ${user.lastName}`
+        : "Valued Member",
       purpose:
         purpose === "LOGIN"
           ? "Passwordless Login"
           : purpose === "PASSWORD_RESET"
-          ? "Password Reset"
-          : "Account Verification",
+            ? "Password Reset"
+            : "Account Verification",
       expiresInMinutes: 10,
     });
 
     return sendSuccess(
       res,
       { email: normalizedEmail, purpose, expiresInMinutes: 10 },
-      `Verification code dispatched to ${normalizedEmail}`
+      `Verification code dispatched to ${normalizedEmail}`,
     );
   });
 
   /**
    * Verify OTP code and optionally log in or complete verification
    */
-  public static verifyOtp = asyncHandler(async (req: Request, res: Response) => {
-    const { email, otp, purpose = "VERIFICATION" } = req.body;
-    if (!email || !otp) {
-      throw new AppError("Email and OTP code are required.", 400);
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-
-    const otpRecord = await Otp.findOne({
-      email: normalizedEmail,
-      otp: otp.trim(),
-      purpose,
-      isUsed: false,
-      expiresAt: { $gt: new Date() },
-    });
-
-    if (!otpRecord) {
-      throw new AppError("Invalid or expired verification code.", 400);
-    }
-
-    // Mark OTP as used
-    otpRecord.isUsed = true;
-    await otpRecord.save();
-
-    // If purpose is LOGIN, perform full authentication and return token pair
-    if (purpose === "LOGIN") {
-      const user = await User.findOne({ email: normalizedEmail });
-      if (!user || !user.isActive) {
-        throw new AppError("User account not found or inactive.", 401);
+  public static verifyOtp = asyncHandler(
+    async (req: Request, res: Response) => {
+      const { email, otp, purpose = "VERIFICATION" } = req.body;
+      if (!email || !otp) {
+        throw new AppError("Email and OTP code are required.", 400);
       }
 
-      user.lastLoginAt = new Date();
-      await user.save();
+      const normalizedEmail = email.toLowerCase().trim();
 
-      const roles = await Role.find({ code: { $in: user.roles } }).lean();
-      const rolePermissions = roles.flatMap((r) => r.permissions || []);
-      const allPermissions = Array.from(
-        new Set([...rolePermissions, ...(user.customPermissions || [])])
-      );
-
-      const { accessToken, refreshToken } = AuthController.generateTokenPair(
-        user._id.toString()
-      );
-
-      await AuthSession.create({
-        userId: user._id,
-        token: refreshToken,
-        ipAddress: req.ip,
-        userAgent: req.headers["user-agent"],
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      const otpRecord = await Otp.findOne({
+        email: normalizedEmail,
+        otp: otp.trim(),
+        purpose,
+        isUsed: false,
+        expiresAt: { $gt: new Date() },
       });
+
+      if (!otpRecord) {
+        throw new AppError("Invalid or expired verification code.", 400);
+      }
+
+      // Mark OTP as used
+      otpRecord.isUsed = true;
+      await otpRecord.save();
+
+      // If purpose is LOGIN, perform full authentication and return token pair
+      if (purpose === "LOGIN") {
+        const user = await User.findOne({ email: normalizedEmail });
+        if (!user || !user.isActive) {
+          throw new AppError("User account not found or inactive.", 401);
+        }
+
+        user.lastLoginAt = new Date();
+        await user.save();
+
+        const roles = await Role.find({ code: { $in: user.roles } }).lean();
+        const rolePermissions = roles.flatMap((r) => r.permissions || []);
+        const allPermissions = Array.from(
+          new Set([...rolePermissions, ...(user.customPermissions || [])]),
+        );
+
+        const { accessToken, refreshToken } = AuthController.generateTokenPair(
+          user._id.toString(),
+        );
+
+        await AuthSession.create({
+          userId: user._id,
+          token: refreshToken,
+          ipAddress: req.ip,
+          userAgent: req.headers["user-agent"],
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        });
+
+        return sendSuccess(
+          res,
+          {
+            accessToken,
+            refreshToken,
+            user: {
+              id: user._id,
+              email: user.email,
+              firstName: user.firstName,
+              lastName: user.lastName,
+              roles: user.roles,
+              permissions: allPermissions,
+              scopeAssignments: user.scopeAssignments,
+              isStaff: user.isStaff,
+              isBeneficiary: user.isBeneficiary,
+              staffRecordId: user.staffRecordId,
+              beneficiaryProfileId: user.beneficiaryProfileId,
+            },
+          },
+          "OTP verified and login successful",
+        );
+      }
 
       return sendSuccess(
         res,
-        {
-          accessToken,
-          refreshToken,
-          user: {
-            id: user._id,
-            email: user.email,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            roles: user.roles,
-            permissions: allPermissions,
-            scopeAssignments: user.scopeAssignments,
-            isStaff: user.isStaff,
-            isBeneficiary: user.isBeneficiary,
-            staffRecordId: user.staffRecordId,
-            beneficiaryProfileId: user.beneficiaryProfileId,
-          },
-        },
-        "OTP verified and login successful"
+        { verified: true, email: normalizedEmail, purpose },
+        "Verification code successfully validated",
       );
-    }
-
-    return sendSuccess(
-      res,
-      { verified: true, email: normalizedEmail, purpose },
-      "Verification code successfully validated"
-    );
-  });
+    },
+  );
 
   /**
    * [ADMIN + PORTAL] Update authenticated user profile details
@@ -532,14 +577,16 @@ export class AuthController {
       let beneficiaryProfile = null;
       if (user.beneficiaryProfileId) {
         beneficiaryProfile = await BeneficiaryProfile.findById(
-          user.beneficiaryProfileId
+          user.beneficiaryProfileId,
         );
         if (beneficiaryProfile) {
           if (firstName !== undefined) beneficiaryProfile.firstName = firstName;
           if (lastName !== undefined) beneficiaryProfile.lastName = lastName;
           if (gender !== undefined) beneficiaryProfile.gender = gender;
           if (dateOfBirth !== undefined)
-            beneficiaryProfile.dateOfBirth = dateOfBirth ? new Date(dateOfBirth) : undefined;
+            beneficiaryProfile.dateOfBirth = dateOfBirth
+              ? new Date(dateOfBirth)
+              : undefined;
           if (phone !== undefined) beneficiaryProfile.phone = phone;
           if (alternatePhone !== undefined)
             beneficiaryProfile.alternatePhone = alternatePhone;
@@ -581,9 +628,9 @@ export class AuthController {
             beneficiaryProfile,
           },
         },
-        "Profile updated successfully"
+        "Profile updated successfully",
       );
-    }
+    },
   );
 
   /**
@@ -597,21 +644,18 @@ export class AuthController {
 
       const { currentPassword, newPassword } = req.body;
       if (!currentPassword || !newPassword) {
-        throw new AppError(
-          "Both current and new passwords are required.",
-          400
-        );
+        throw new AppError("Both current and new passwords are required.", 400);
       }
 
       if (newPassword.length < 8) {
         throw new AppError(
           "New password must be at least 8 characters long.",
-          400
+          400,
         );
       }
 
       const auth = await Auth.findOne({ userId: req.user.userId }).select(
-        "+password"
+        "+password",
       );
       if (!auth) {
         throw new AppError("Authentication record not found.", 404);
@@ -627,7 +671,7 @@ export class AuthController {
       await auth.save();
 
       return sendSuccess(res, null, "Password changed successfully");
-    }
+    },
   );
 
   /**
@@ -640,7 +684,10 @@ export class AuthController {
       }
 
       if (!req.file) {
-        throw new AppError("Please select a passport photograph to upload.", 400);
+        throw new AppError(
+          "Please select a passport photograph to upload.",
+          400,
+        );
       }
 
       const user = await User.findById(req.user.userId);
@@ -661,7 +708,7 @@ export class AuthController {
         beneficiaryProfile = await BeneficiaryProfile.findByIdAndUpdate(
           user.beneficiaryProfileId,
           { profilePhotoUrl: photoUrl },
-          { new: true }
+          { new: true },
         );
       }
 
@@ -671,8 +718,8 @@ export class AuthController {
           profilePhotoUrl: photoUrl,
           beneficiaryProfile,
         },
-        "Passport photograph uploaded successfully"
+        "Passport photograph uploaded successfully",
       );
-    }
+    },
   );
 }
