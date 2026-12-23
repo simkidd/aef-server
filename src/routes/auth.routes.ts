@@ -6,6 +6,8 @@ import { uploadGalleryImage } from '../middlewares/upload.middleware.js';
 const router = Router();
 
 router.post('/login', AuthController.login);
+router.post('/admin/login', AuthController.adminLogin);
+router.post('/portal/login', AuthController.portalLogin);
 router.post('/register', AuthController.registerBeneficiary);
 router.post('/send-otp', AuthController.sendOtp);
 router.post('/verify-otp', AuthController.verifyOtp);

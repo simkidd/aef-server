@@ -7,6 +7,8 @@ const auth_middleware_js_1 = require("../middlewares/auth.middleware.js");
 const upload_middleware_js_1 = require("../middlewares/upload.middleware.js");
 const router = (0, express_1.Router)();
 router.post('/login', auth_controller_js_1.AuthController.login);
+router.post('/admin/login', auth_controller_js_1.AuthController.adminLogin);
+router.post('/portal/login', auth_controller_js_1.AuthController.portalLogin);
 router.post('/register', auth_controller_js_1.AuthController.registerBeneficiary);
 router.post('/send-otp', auth_controller_js_1.AuthController.sendOtp);
 router.post('/verify-otp', auth_controller_js_1.AuthController.verifyOtp);

@@ -18,9 +18,20 @@ const app = (0, express_1.default)();
 //   "cors>>",
 //   ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
 // );
+const allowedOrigins = env_js_1.ENV.CORS_ORIGIN.split(",").map((o) => o.trim());
 // Middlewares
 app.use((0, cors_1.default)({
-    origin: env_js_1.ENV.CORS_ORIGIN.split(",").map((o) => o.trim()),
+    origin: (origin, callback) => {
+        if (!origin)
+            return callback(null, true);
+        if (allowedOrigins.includes(origin))
+            return callback(null, true);
+        if (!env_js_1.ENV.IS_PROD &&
+            /^https?:\/\/([a-z0-9-]+\.)?localhost(:\d+)?$/i.test(origin)) {
+            return callback(null, true);
+        }
+        return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
 }));
 app.use(express_1.default.json({ limit: "20mb" }));

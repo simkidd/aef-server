@@ -13,7 +13,7 @@ class AuthController {
         const refreshToken = (0, index_js_1.signRefreshToken)({ userId });
         return { accessToken, refreshToken };
     }
-    static login = (0, index_js_1.asyncHandler)(async (req, res) => {
+    static async executeLogin(req, res, portalType) {
         const { email, password } = req.body;
         if (!email || !password) {
             throw new index_js_1.AppError("Email and password are required.", 400);
@@ -32,6 +32,13 @@ class AuthController {
         const isMatch = await auth.comparePassword(password);
         if (!isMatch) {
             throw new index_js_1.AppError("Invalid email or password.", 401);
+        }
+        const hasAdminAccess = user.isStaff || user.roles.includes("SUPER_ADMIN");
+        if (portalType === "ADMIN" && !hasAdminAccess) {
+            throw new index_js_1.AppError("Access denied. Please sign in through the Beneficiary Portal.", 403);
+        }
+        if (portalType === "PORTAL" && !user.isBeneficiary) {
+            throw new index_js_1.AppError("Access denied. Staff accounts must sign in through the Admin Portal.", 403);
         }
         user.lastLoginAt = new Date();
         await user.save();
@@ -67,6 +74,18 @@ class AuthController {
                 beneficiaryProfileId: user.beneficiaryProfileId,
             },
         }, "Login successful");
+    }
+    static login = (0, index_js_1.asyncHandler)(async (req, res) => {
+        const portalType = req.body?.portalType === "ADMIN" || req.body?.portalType === "PORTAL"
+            ? req.body.portalType
+            : undefined;
+        return AuthController.executeLogin(req, res, portalType);
+    });
+    static adminLogin = (0, index_js_1.asyncHandler)(async (req, res) => {
+        return AuthController.executeLogin(req, res, "ADMIN");
+    });
+    static portalLogin = (0, index_js_1.asyncHandler)(async (req, res) => {
+        return AuthController.executeLogin(req, res, "PORTAL");
     });
     static registerBeneficiary = (0, index_js_1.asyncHandler)(async (req, res) => {
         const { email, password, firstName, lastName, phone, gender, middleName, } = req.body;
@@ -288,7 +307,9 @@ class AuthController {
         // Send email via Brevo
         await (0, index_js_1.sendOtpEmail)(normalizedEmail, {
             otp,
-            recipientName: user ? `${user.firstName} ${user.lastName}` : "Valued Member",
+            recipientName: user
+                ? `${user.firstName} ${user.lastName}`
+                : "Valued Member",
             purpose: purpose === "LOGIN"
                 ? "Passwordless Login"
                 : purpose === "PASSWORD_RESET"
@@ -391,7 +412,9 @@ class AuthController {
                 if (gender !== undefined)
                     beneficiaryProfile.gender = gender;
                 if (dateOfBirth !== undefined)
-                    beneficiaryProfile.dateOfBirth = dateOfBirth ? new Date(dateOfBirth) : undefined;
+                    beneficiaryProfile.dateOfBirth = dateOfBirth
+                        ? new Date(dateOfBirth)
+                        : undefined;
                 if (phone !== undefined)
                     beneficiaryProfile.phone = phone;
                 if (alternatePhone !== undefined)
