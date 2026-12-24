@@ -111,6 +111,7 @@ const PastTraineeCertificateSchema = new mongoose_1.Schema({
         trim: true,
         default: 'Adele Empowerment Foundation',
     },
+    passportUrl: { type: String, trim: true },
     credentialsEmailSent: { type: Boolean, default: false, index: true },
     credentialsEmailSentAt: { type: Date },
     lastLoginAt: { type: Date },

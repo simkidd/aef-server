@@ -10,6 +10,17 @@ cloudinary.config({
   secure: true,
 });
 
+export const PASSPORT_TRANSFORMATION = [
+  {
+    width: 600,
+    height: 600,
+    crop: 'fill',
+    gravity: 'face',
+    quality: 'auto',
+    fetch_format: 'auto',
+  },
+];
+
 /**
  * Upload an image (Multer file, Buffer, base64 data URI, or URL) directly to Cloudinary
  */

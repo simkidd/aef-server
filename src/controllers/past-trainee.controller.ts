@@ -1,6 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { ENV } from '../config/env.js';
+import {
+  PASSPORT_TRANSFORMATION,
+  uploadToCloudinary,
+} from '../config/cloudinary.js';
 import { PastTraineeCertificate } from '../models/pastTraineeCertificate.model.js';
 import { PastTraineeService } from '../services/certificate/past-trainee.service.js';
 import { asyncHandler, sendSuccess, AppError, paginate } from '../utils/index.js';
@@ -103,11 +107,50 @@ export class PastTraineeController {
     sendSuccess(res, { html }, 'Certificate preview generated');
   });
 
+  public static uploadMyPassport = asyncHandler(
+    async (req: PastTraineeRequest, res: Response) => {
+      if (!req.file) {
+        throw new AppError('Please select a passport photograph to upload.', 400);
+      }
+
+      const trainee = await PastTraineeCertificate.findById(req.pastTraineeId);
+      if (!trainee || !trainee.isActive) {
+        throw new AppError('Trainee record not found.', 404);
+      }
+
+      const uploadResult = await uploadToCloudinary(req.file, {
+        folder: 'adele-foundation/passports',
+        transformation: PASSPORT_TRANSFORMATION,
+      });
+
+      trainee.passportUrl = uploadResult.secure_url;
+      await trainee.save();
+
+      const traineeObj = trainee.toObject();
+      delete (traineeObj as any).password;
+
+      sendSuccess(
+        res,
+        {
+          passportUrl: trainee.passportUrl,
+          trainee: traineeObj,
+        },
+        'Passport photograph uploaded successfully'
+      );
+    }
+  );
+
   public static downloadMyPdf = asyncHandler(
     async (req: PastTraineeRequest, res: Response) => {
       const trainee = await PastTraineeCertificate.findById(req.pastTraineeId);
       if (!trainee || !trainee.isActive) {
         throw new AppError('Trainee record not found.', 404);
+      }
+      if (!trainee.passportUrl) {
+        throw new AppError(
+          'Please upload your passport photograph before downloading your certificate.',
+          403
+        );
       }
 
       const pdfBuffer = await PastTraineeService.generatePdfBuffer(trainee);

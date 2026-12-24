@@ -21,6 +21,7 @@ export interface IPastTraineeCertificate {
     signatoryName: string;
     signatoryTitle: string;
     issuingOrganization: string;
+    passportUrl?: string;
     credentialsEmailSent: boolean;
     credentialsEmailSentAt?: Date;
     lastLoginAt?: Date;

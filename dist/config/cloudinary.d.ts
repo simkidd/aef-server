@@ -1,4 +1,12 @@
 import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
+export declare const PASSPORT_TRANSFORMATION: {
+    width: number;
+    height: number;
+    crop: string;
+    gravity: string;
+    quality: string;
+    fetch_format: string;
+}[];
 /**
  * Upload an image (Multer file, Buffer, base64 data URI, or URL) directly to Cloudinary
  */

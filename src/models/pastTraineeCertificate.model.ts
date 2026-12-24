@@ -26,6 +26,7 @@ export interface IPastTraineeCertificate {
   signatoryName: string;
   signatoryTitle: string;
   issuingOrganization: string;
+  passportUrl?: string;
   credentialsEmailSent: boolean;
   credentialsEmailSentAt?: Date;
   lastLoginAt?: Date;
@@ -112,6 +113,7 @@ const PastTraineeCertificateSchema = new Schema<IPastTraineeCertificateDocument>
       trim: true,
       default: 'Adele Empowerment Foundation',
     },
+    passportUrl: { type: String, trim: true },
     credentialsEmailSent: { type: Boolean, default: false, index: true },
     credentialsEmailSentAt: { type: Date },
     lastLoginAt: { type: Date },
