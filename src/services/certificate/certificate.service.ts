@@ -224,10 +224,20 @@ export class CertificateService {
   }
 
   /**
-   * Verify a certificate by its public verification hash (no auth required).
+   * Verify a certificate by its public verification hash or certificate number (no auth required).
    */
   public static async verifyPublicCertificate(verificationCode: string) {
-    const cert = await Certificate.findOne({ verificationCode })
+    const trimmed = String(verificationCode || '').trim();
+    if (!trimmed) return null;
+
+    const lookupFilter = {
+      $or: [
+        { verificationCode: trimmed },
+        { certificateNumber: trimmed.toUpperCase() },
+      ],
+    };
+
+    const cert = await Certificate.findOne(lookupFilter)
       .populate('beneficiaryId', 'firstName lastName gender beneficiaryCode profilePhotoUrl')
       .populate('programId',     'title code organizerName deliveryRole')
       .populate('skillAreaId',   'name code category certificationType')
@@ -236,7 +246,7 @@ export class CertificateService {
 
     if (cert) return cert;
 
-    const pastCert = await PastTraineeCertificate.findOne({ verificationCode }).lean();
+    const pastCert = await PastTraineeCertificate.findOne(lookupFilter).lean();
     if (!pastCert) return null;
 
     const nameParts = pastCert.fullName.trim().split(/\s+/);

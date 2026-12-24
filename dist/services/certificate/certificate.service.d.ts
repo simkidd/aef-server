@@ -24,7 +24,7 @@ export declare class CertificateService {
      */
     static generateCertificatePdf(certificateId: string): Promise<string>;
     /**
-     * Verify a certificate by its public verification hash (no auth required).
+     * Verify a certificate by its public verification hash or certificate number (no auth required).
      */
     static verifyPublicCertificate(verificationCode: string): Promise<(import("mongoose").FlattenMaps<import("../../models/certificate.model.js").ICertificateDocument> & Required<{
         _id: import("mongoose").Types.ObjectId;
