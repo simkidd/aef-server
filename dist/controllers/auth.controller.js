@@ -499,6 +499,7 @@ class AuthController {
         }
         const uploadResult = await (0, cloudinary_js_1.uploadToCloudinary)(req.file, {
             folder: "adele-foundation/passports",
+            transformation: cloudinary_js_1.PASSPORT_TRANSFORMATION,
         });
         const photoUrl = uploadResult.secure_url;
         user.avatarUrl = photoUrl;

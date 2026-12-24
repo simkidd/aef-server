@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PastTraineeController = exports.authenticatePastTrainee = void 0;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const env_js_1 = require("../config/env.js");
+const cloudinary_js_1 = require("../config/cloudinary.js");
 const pastTraineeCertificate_model_js_1 = require("../models/pastTraineeCertificate.model.js");
 const past_trainee_service_js_1 = require("../services/certificate/past-trainee.service.js");
 const index_js_1 = require("../utils/index.js");
@@ -75,10 +76,34 @@ class PastTraineeController {
         const html = await past_trainee_service_js_1.PastTraineeService.buildCertificateHtmlForRecord(trainee);
         (0, index_js_1.sendSuccess)(res, { html }, 'Certificate preview generated');
     });
+    static uploadMyPassport = (0, index_js_1.asyncHandler)(async (req, res) => {
+        if (!req.file) {
+            throw new index_js_1.AppError('Please select a passport photograph to upload.', 400);
+        }
+        const trainee = await pastTraineeCertificate_model_js_1.PastTraineeCertificate.findById(req.pastTraineeId);
+        if (!trainee || !trainee.isActive) {
+            throw new index_js_1.AppError('Trainee record not found.', 404);
+        }
+        const uploadResult = await (0, cloudinary_js_1.uploadToCloudinary)(req.file, {
+            folder: 'adele-foundation/passports',
+            transformation: cloudinary_js_1.PASSPORT_TRANSFORMATION,
+        });
+        trainee.passportUrl = uploadResult.secure_url;
+        await trainee.save();
+        const traineeObj = trainee.toObject();
+        delete traineeObj.password;
+        (0, index_js_1.sendSuccess)(res, {
+            passportUrl: trainee.passportUrl,
+            trainee: traineeObj,
+        }, 'Passport photograph uploaded successfully');
+    });
     static downloadMyPdf = (0, index_js_1.asyncHandler)(async (req, res) => {
         const trainee = await pastTraineeCertificate_model_js_1.PastTraineeCertificate.findById(req.pastTraineeId);
         if (!trainee || !trainee.isActive) {
             throw new index_js_1.AppError('Trainee record not found.', 404);
+        }
+        if (!trainee.passportUrl) {
+            throw new index_js_1.AppError('Please upload your passport photograph before downloading your certificate.', 403);
         }
         const pdfBuffer = await past_trainee_service_js_1.PastTraineeService.generatePdfBuffer(trainee);
         const safeName = trainee.fullName.replace(/[^a-zA-Z0-9_-]+/g, '_');

@@ -5,6 +5,7 @@ import {
   authenticatePastTrainee,
 } from '../controllers/past-trainee.controller.js';
 import { authenticate } from '../middlewares/auth.middleware.js';
+import { uploadGalleryImage } from '../middlewares/upload.middleware.js';
 import { requirePermission } from '../middlewares/rbac.middleware.js';
 import { PERMISSIONS } from '../constants/permissions.js';
 
@@ -32,6 +33,12 @@ const excelUpload = multer({
 // ─── Past Trainee Portal Auth & Self-Service ─────────────────────────────────
 router.post('/auth/login', PastTraineeController.login);
 router.get('/me', authenticatePastTrainee, PastTraineeController.getMe);
+router.post(
+  '/me/passport',
+  authenticatePastTrainee,
+  uploadGalleryImage,
+  PastTraineeController.uploadMyPassport
+);
 router.get('/me/html', authenticatePastTrainee, PastTraineeController.getMyHtml);
 router.get('/me/pdf', authenticatePastTrainee, PastTraineeController.downloadMyPdf);
 

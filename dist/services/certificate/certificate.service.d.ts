@@ -49,6 +49,7 @@ export declare class CertificateService {
             firstName: string;
             lastName: string;
             beneficiaryCode: string;
+            profilePhotoUrl: string | undefined;
         };
         programId: {
             title: string;

@@ -4,7 +4,10 @@ import { Auth, AuthSession, Otp } from "../models/auth.model.js";
 import { BeneficiaryProfile } from "../models/beneficiaryProfile.model.js";
 import { Role } from "../models/role.model.js";
 import { AuthenticatedRequest } from "../middlewares/auth.middleware.js";
-import { uploadToCloudinary } from "../config/cloudinary.js";
+import {
+  PASSPORT_TRANSFORMATION,
+  uploadToCloudinary,
+} from "../config/cloudinary.js";
 import {
   signAccessToken,
   signRefreshToken,
@@ -697,6 +700,7 @@ export class AuthController {
 
       const uploadResult = await uploadToCloudinary(req.file, {
         folder: "adele-foundation/passports",
+        transformation: PASSPORT_TRANSFORMATION,
       });
 
       const photoUrl = uploadResult.secure_url;

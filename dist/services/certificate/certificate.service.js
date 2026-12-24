@@ -226,6 +226,7 @@ class CertificateService {
                 firstName,
                 lastName,
                 beneficiaryCode: pastCert.certificateNumber,
+                profilePhotoUrl: pastCert.passportUrl,
             },
             programId: {
                 title: pastCert.programTitle,

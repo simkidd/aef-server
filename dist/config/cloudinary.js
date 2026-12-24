@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.cloudinary = void 0;
+exports.cloudinary = exports.PASSPORT_TRANSFORMATION = void 0;
 exports.uploadToCloudinary = uploadToCloudinary;
 exports.deleteFromCloudinary = deleteFromCloudinary;
 const cloudinary_1 = require("cloudinary");
@@ -14,6 +14,16 @@ cloudinary_1.v2.config({
     api_secret: env_js_1.ENV.CLOUDINARY_API_SECRET,
     secure: true,
 });
+exports.PASSPORT_TRANSFORMATION = [
+    {
+        width: 600,
+        height: 600,
+        crop: 'fill',
+        gravity: 'face',
+        quality: 'auto',
+        fetch_format: 'auto',
+    },
+];
 /**
  * Upload an image (Multer file, Buffer, base64 data URI, or URL) directly to Cloudinary
  */

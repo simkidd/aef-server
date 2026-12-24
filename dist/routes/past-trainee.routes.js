@@ -8,6 +8,7 @@ const express_1 = require("express");
 const multer_1 = __importDefault(require("multer"));
 const past_trainee_controller_js_1 = require("../controllers/past-trainee.controller.js");
 const auth_middleware_js_1 = require("../middlewares/auth.middleware.js");
+const upload_middleware_js_1 = require("../middlewares/upload.middleware.js");
 const rbac_middleware_js_1 = require("../middlewares/rbac.middleware.js");
 const permissions_js_1 = require("../constants/permissions.js");
 const router = (0, express_1.Router)();
@@ -33,6 +34,7 @@ const excelUpload = (0, multer_1.default)({
 // ─── Past Trainee Portal Auth & Self-Service ─────────────────────────────────
 router.post('/auth/login', past_trainee_controller_js_1.PastTraineeController.login);
 router.get('/me', past_trainee_controller_js_1.authenticatePastTrainee, past_trainee_controller_js_1.PastTraineeController.getMe);
+router.post('/me/passport', past_trainee_controller_js_1.authenticatePastTrainee, upload_middleware_js_1.uploadGalleryImage, past_trainee_controller_js_1.PastTraineeController.uploadMyPassport);
 router.get('/me/html', past_trainee_controller_js_1.authenticatePastTrainee, past_trainee_controller_js_1.PastTraineeController.getMyHtml);
 router.get('/me/pdf', past_trainee_controller_js_1.authenticatePastTrainee, past_trainee_controller_js_1.PastTraineeController.downloadMyPdf);
 // ─── Admin Management ────────────────────────────────────────────────────────
