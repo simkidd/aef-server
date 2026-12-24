@@ -54,6 +54,11 @@ export function renderPastTraineeCredentialsEmail({
       <a href="${portalLoginUrl}" class="btn">Login to View Certificate</a>
     </div>
 
+    <p style="font-size: 12px; line-height: 1.5; color: #64748b; text-align: center; margin: -12px 0 22px;">
+      If the button above doesn't work, copy and paste this link into your browser:<br />
+      <a href="${portalLoginUrl}" style="color: #059669; text-decoration: underline; word-break: break-all;">${portalLoginUrl}</a>
+    </p>
+
     <p style="font-size: 13px; line-height: 1.5; color: #64748b;">
       Please keep your login details safe. Once signed in, you can preview and download your official PDF certificate at any time.
     </p>
