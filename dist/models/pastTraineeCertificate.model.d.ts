@@ -25,6 +25,8 @@ export interface IPastTraineeCertificate {
     credentialsEmailSent: boolean;
     credentialsEmailSentAt?: Date;
     lastLoginAt?: Date;
+    certificateDownloadedAt?: Date;
+    downloadCount: number;
     isActive: boolean;
     createdAt: Date;
     updatedAt: Date;

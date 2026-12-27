@@ -107,6 +107,9 @@ class PastTraineeController {
         }
         const pdfBuffer = await past_trainee_service_js_1.PastTraineeService.generatePdfBuffer(trainee);
         const safeName = trainee.fullName.replace(/[^a-zA-Z0-9_-]+/g, '_');
+        trainee.certificateDownloadedAt = new Date();
+        trainee.downloadCount = (trainee.downloadCount || 0) + 1;
+        await trainee.save();
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="AEF-Certificate-${safeName}.pdf"`);
         res.send(pdfBuffer);
