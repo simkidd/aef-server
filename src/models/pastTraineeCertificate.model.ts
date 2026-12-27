@@ -30,6 +30,8 @@ export interface IPastTraineeCertificate {
   credentialsEmailSent: boolean;
   credentialsEmailSentAt?: Date;
   lastLoginAt?: Date;
+  certificateDownloadedAt?: Date;
+  downloadCount: number;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -117,6 +119,8 @@ const PastTraineeCertificateSchema = new Schema<IPastTraineeCertificateDocument>
     credentialsEmailSent: { type: Boolean, default: false, index: true },
     credentialsEmailSentAt: { type: Date },
     lastLoginAt: { type: Date },
+    certificateDownloadedAt: { type: Date },
+    downloadCount: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }
