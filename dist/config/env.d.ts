@@ -11,6 +11,10 @@ export declare const ENV: {
     JWT_REFRESH_EXPIRES_IN: string;
     CORS_ORIGIN: string;
     BIOMETRIC_API_KEY: string;
+    EMAIL_PROVIDER: string;
+    RESEND_API_KEY: string;
+    RESEND_FROM_NAME: string;
+    RESEND_FROM_EMAIL: string;
     BREVO_API_KEY: string;
     BREVO_FROM_NAME: string;
     BREVO_FROM_EMAIL: string;

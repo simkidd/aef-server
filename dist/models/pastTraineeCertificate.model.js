@@ -115,6 +115,8 @@ const PastTraineeCertificateSchema = new mongoose_1.Schema({
     credentialsEmailSent: { type: Boolean, default: false, index: true },
     credentialsEmailSentAt: { type: Date },
     lastLoginAt: { type: Date },
+    certificateDownloadedAt: { type: Date },
+    downloadCount: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true, index: true },
 }, { timestamps: true });
 PastTraineeCertificateSchema.pre('save', async function (next) {
